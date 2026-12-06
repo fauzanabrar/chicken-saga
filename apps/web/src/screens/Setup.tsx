@@ -3,6 +3,7 @@ import { DIFFICULTIES, DIFFICULTY_PRESETS, ROOM_PLAYER_CHOICES, TOKENS } from '@
 import {
   DiffBadgeSprite,
   EggPipSprite,
+  HourglassIconSvg,
   PuzzleIconSvg,
   SwordsIconSvg,
   TokenSprite,
@@ -29,12 +30,72 @@ interface Props {
 
 type View = 'main' | 'solo-diff' | 'duel' | 'create-room' | 'invite' | 'guide' | 'settings';
 
-const DIFF_TAG: Record<Difficulty, string> = {
-  easy: 'Santai',
-  medium: 'Seimbang',
-  hard: 'Menantang',
-  extreme: 'Boleh kembar',
-};
+function DifficultyPicker({
+  value,
+  onChange,
+}: {
+  value: Difficulty;
+  onChange: (diff: Difficulty) => void;
+}) {
+  const cfg = DIFFICULTY_PRESETS[value];
+  return (
+    <div className="formgroup">
+      <span className="formlabel">TINGKAT KESULITAN</span>
+      <div className="ranks">
+        {DIFFICULTIES.map((d) => (
+          <button
+            type="button"
+            key={d}
+            data-diff={d}
+            className={`rank ${value === d ? 'rank--on' : ''}`}
+            aria-pressed={value === d}
+            onClick={() => {
+              sfx.place();
+              onChange(d);
+            }}
+          >
+            <span className="rank__icon" aria-hidden="true">
+              <DiffBadgeSprite difficulty={d} size={22} />
+            </span>
+            <span className="rank__name">{DIFF_LABEL[d]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="specbar" aria-label="Detail tingkat kesulitan">
+        <div className="specbar__item">
+          <span className="specbar__lbl">SLOT</span>
+          <span className="specbar__val">
+            <span className="specbar__ico" aria-hidden="true">🎯</span>
+            <span>{cfg.slots}</span>
+          </span>
+        </div>
+        <div className="specbar__item">
+          <span className="specbar__lbl">SEGEL</span>
+          <span className="specbar__val">
+            <span className="specbar__ico" aria-hidden="true">🐔</span>
+            <span>{cfg.paletteSize}</span>
+          </span>
+        </div>
+        <div className="specbar__item">
+          <span className="specbar__lbl">TEBAKAN</span>
+          <span className="specbar__val">
+            <HourglassIconSvg size={12} />
+            <span>{cfg.maxAttempts}</span>
+          </span>
+        </div>
+        <div className="specbar__item">
+          <span className="specbar__lbl">KEMBAR</span>
+          <span className={`specbar__val ${cfg.allowDuplicates ? 'specbar__val--warn' : ''}`}>
+            <span className="specbar__ico" aria-hidden="true">
+              {cfg.allowDuplicates ? '🔁' : '✨'}
+            </span>
+            <span>{cfg.allowDuplicates ? 'Boleh' : 'Tidak'}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function readInviteRoomId(): string | null {
   try {
@@ -66,6 +127,9 @@ export function Setup({ onStart }: Props) {
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [roomsError, setRoomsError] = useState('');
+
+  // Solo difficulty selection state
+  const [soloDiff, setSoloDiff] = useState<Difficulty>(prefs.lastDifficulty);
 
   // Create room form state
   const [duelMode, setDuelMode] = useState<DuelMode>('race');
@@ -227,7 +291,10 @@ export function Setup({ onStart }: Props) {
       return;
     }
     resetAllLocalData();
-    setPrefs(loadPrefs());
+    const nextPrefs = loadPrefs();
+    setPrefs(nextPrefs);
+    setSoloDiff(nextPrefs.lastDifficulty);
+    setDuelDiff(nextPrefs.lastDifficulty);
     setStats(loadStats());
     setConfirmReset(false);
     sfx.clear();
@@ -237,7 +304,13 @@ export function Setup({ onStart }: Props) {
   if (view === 'solo-diff') {
     return (
       <div className="lobby">
-        <section className="gamebox subpanel">
+        <form
+          className="gamebox subpanel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            startSolo(soloDiff);
+          }}
+        >
           <div className="gamebox__scroll coop-parchment">
             <div className="submenu-head">
               <button type="button" className="btn-back" onClick={() => setView('main')}>
@@ -252,43 +325,13 @@ export function Setup({ onStart }: Props) {
               </div>
             </div>
 
-            <div className="diffgrid">
-              {DIFFICULTIES.map((d) => {
-                const cfg = DIFFICULTY_PRESETS[d];
-                const isLast = prefs.lastDifficulty === d;
-                return (
-                  <button
-                    type="button"
-                    key={d}
-                    data-diff={d}
-                    className={`diffcard ${isLast ? 'diffcard--last' : ''}`}
-                    onClick={() => startSolo(d)}
-                  >
-                    <div className="diffcard__top">
-                      <span className="diffcard__badge" aria-hidden="true">
-                        <DiffBadgeSprite difficulty={d} size={28} />
-                      </span>
-                      <div className="diffcard__head">
-                        <span className="diffcard__name">{DIFF_LABEL[d]}</span>
-                        <span className="diffcard__tag">{DIFF_TAG[d]}</span>
-                      </div>
-                      {isLast && <span className="diffcard__recent">Terakhir</span>}
-                    </div>
-                    <div className="diffcard__specs">
-                      <span>{cfg.slots} slot</span>
-                      <span>•</span>
-                      <span>{cfg.paletteSize} segel</span>
-                      <span>•</span>
-                      <span>maks {cfg.maxAttempts}x</span>
-                      <span>•</span>
-                      <span>{cfg.allowDuplicates ? 'kode boleh kembar' : 'kode tanpa kembar'}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <DifficultyPicker value={soloDiff} onChange={setSoloDiff} />
+
+            <button type="submit" className="cta">
+              ▶ MULAI MAIN
+            </button>
           </div>
-        </section>
+        </form>
       </div>
     );
   }
@@ -381,7 +424,6 @@ export function Setup({ onStart }: Props) {
 
   // ---- Create Room ----
   if (view === 'create-room') {
-    const cfg = DIFFICULTY_PRESETS[duelDiff];
     return (
       <div className="lobby">
         <form className="gamebox subpanel" onSubmit={handleCreateRoom}>
@@ -424,33 +466,7 @@ export function Setup({ onStart }: Props) {
               </div>
             </div>
 
-            <div className="formgroup">
-              <span className="formlabel">TINGKAT KESULITAN</span>
-              <div className="ranks">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    type="button"
-                    key={d}
-                    data-diff={d}
-                    className={`rank ${duelDiff === d ? 'rank--on' : ''}`}
-                    aria-pressed={duelDiff === d}
-                    onClick={() => {
-                      sfx.place();
-                      setDuelDiff(d);
-                    }}
-                  >
-                    <span className="rank__icon" aria-hidden="true">
-                      <DiffBadgeSprite difficulty={d} size={22} />
-                    </span>
-                    <span className="rank__name">{DIFF_LABEL[d]}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="specs-inline">
-                {cfg.slots} slot · {cfg.paletteSize} segel · {cfg.maxAttempts}x ·{' '}
-                {cfg.allowDuplicates ? 'kode kembar' : 'kode unik'}
-              </div>
-            </div>
+            <DifficultyPicker value={duelDiff} onChange={setDuelDiff} />
 
             <div className="formgroup">
               <span className="formlabel">MAKSIMAL PEMAIN</span>
