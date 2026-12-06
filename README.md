@@ -1,4 +1,4 @@
-# chicken-sage
+# chicken-saga
 
 Chicken Saga — game puzzle deduksi (Segel Kekkai / Mastermind) dengan mode Solo dan Duel (2–5 pemain).
 
