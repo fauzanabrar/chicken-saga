@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CoopStage, NinjaChickSvg, StrawTuftSvg } from './components/CoopStage.js';
 import { Setup } from './screens/Setup.js';
 import { SoloGame } from './screens/SoloGame.js';
 import { MultiGame } from './screens/MultiGame.js';
@@ -8,34 +9,59 @@ export function App() {
   const [session, setSession] = useState<GameSession | null>(null);
 
   return (
-    <div className="app">
-      <header className="crest">
-        <div className="crest__badge" aria-hidden="true">
-          <svg className="crest__ring" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="29" stroke="currentColor" strokeWidth="2" strokeDasharray="6 4" opacity="0.55" />
-            <circle cx="32" cy="32" r="23" stroke="currentColor" strokeWidth="1.5" opacity="0.35" />
-          </svg>
-          <span className="crest__chick">🐔</span>
-        </div>
-        <div className="crest__titles">
-          <h1>CHICKEN SAGA</h1>
-          <span className="crest__sub">✦ UJIAN SEGEL KEKKAI ✦</span>
-        </div>
-      </header>
+    <>
+      <CoopStage />
+      <div className="app">
+        <header className="crest">
+          <div className="crest__plaque-wrap">
+            <div className="crest__ropes" aria-hidden="true">
+              <span className="crest__rope crest__rope--left coop-rope" />
+              <span className="crest__rope crest__rope--right coop-rope" />
+            </div>
 
-      {!session ? (
-        <Setup onStart={setSession} />
-      ) : session.kind === 'solo' ? (
-        <SoloGame
-          difficulty={session.difficulty}
-          onExit={() => setSession(null)}
-        />
-      ) : (
-        <MultiGame
-          session={session}
-          onExit={() => setSession(null)}
-        />
-      )}
-    </div>
+            <StrawTuftSvg side="left" />
+            <StrawTuftSvg side="right" />
+
+            <div className="crest__board coop-wood">
+              <span className="crest__knot crest__knot--left" aria-hidden="true" />
+              <span className="crest__knot crest__knot--right" aria-hidden="true" />
+
+              <div className="crest__badge coop-rope--ring" aria-hidden="true">
+                <div className="crest__badge-well">
+                  <NinjaChickSvg variant="head" className="crest__chick-svg" />
+                </div>
+              </div>
+
+              <div className="crest__titles">
+                <h1 className="crest__title">
+                  <span className="crest__title-stroke" aria-hidden="true">
+                    CHICKEN SAGA
+                  </span>
+                  <span className="crest__title-fill">CHICKEN SAGA</span>
+                </h1>
+              </div>
+            </div>
+
+            <div className="crest__sub-ribbon coop-parchment">
+              <span className="crest__sub">✦ UJIAN SEGEL KEKKAI ✦</span>
+            </div>
+          </div>
+        </header>
+
+        {!session ? (
+          <Setup onStart={setSession} />
+        ) : session.kind === 'solo' ? (
+          <SoloGame
+            difficulty={session.difficulty}
+            onExit={() => setSession(null)}
+          />
+        ) : (
+          <MultiGame
+            session={session}
+            onExit={() => setSession(null)}
+          />
+        )}
+      </div>
+    </>
   );
 }

@@ -1,0 +1,702 @@
+/* ==========================================================================
+   Chicken Saga — Animations & Reduced-Motion Overrides
+   ========================================================================== */
+
+@keyframes featherFloat {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(-14deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(16px, 42px, 0) rotate(12deg);
+    opacity: 0.82;
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-12px, 108px, 0) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sunbeamPulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scaleY(1.03);
+  }
+}
+
+@keyframes chickBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+}
+
+@keyframes signSway {
+  0%,
+  100% {
+    transform: rotate(-0.55deg);
+  }
+  50% {
+    transform: rotate(0.55deg);
+  }
+}
+
+@keyframes nestBounce {
+  0% {
+    transform: scale(0.9, 1.05);
+  }
+  45% {
+    transform: scale(1.07, 0.92);
+  }
+  80% {
+    transform: scale(0.98, 1.02);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes nestDrop {
+  0% {
+    opacity: 0.25;
+    transform: translateY(-13px) scale(0.76, 1.2);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.16, 0.84);
+  }
+  72% {
+    transform: translateY(-3px) scale(0.95, 1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes trayPress {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  35% {
+    transform: translateY(3px) scale(1.08, 0.88);
+  }
+  72% {
+    transform: translateY(-2px) scale(0.97, 1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes goldRowGlow {
+  0% {
+    border-color: rgba(250, 204, 21, 0.95);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 242, 0.9),
+      0 0 0 2px rgba(250, 204, 21, 0.5),
+      0 0 16px rgba(250, 204, 21, 0.72),
+      0 2px 0 rgba(88, 50, 20, 0.22);
+  }
+  50% {
+    border-color: rgba(245, 158, 11, 0.85);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 242, 0.82),
+      0 0 0 1.5px rgba(253, 224, 71, 0.32),
+      0 0 10px rgba(250, 204, 21, 0.45),
+      0 2px 0 rgba(88, 50, 20, 0.22);
+  }
+  100% {
+    border-color: rgba(112, 70, 31, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 242, 0.72),
+      0 2px 0 rgba(88, 50, 20, 0.22);
+  }
+}
+
+@keyframes particleFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(0.45);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(
+        calc(-50% + var(--tx) * 0.35),
+        calc(-50% + var(--ty) * 0.45),
+        0
+      )
+      rotate(calc(var(--rot) * 0.35)) scale(var(--scale, 1));
+  }
+  72% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--tx)),
+        calc(-50% + var(--ty) + var(--grav, 14px)),
+        0
+      )
+      rotate(var(--rot)) scale(0.35);
+  }
+}
+
+@keyframes boardShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pipReveal {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes eggHatch {
+  0% {
+    transform: scale(0.88) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.02) rotate(-8deg);
+  }
+  50% {
+    transform: scale(1.05) rotate(8deg);
+  }
+  75% {
+    transform: scale(1.08) rotate(-4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Existing UI keyframes preserved for game screens & overlays */
+@keyframes countPop {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulseLow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.65),
+      0 0 0 1.5px #450a0a,
+      0 0 6px rgba(239, 68, 68, 0.35);
+  }
+  50% {
+    box-shadow:
+      inset 0 2px 5px rgba(127, 29, 29, 0.75),
+      0 0 0 1.5px #f87171,
+      0 0 14px rgba(239, 68, 68, 0.8);
+  }
+}
+
+@keyframes slotGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.48));
+  }
+  50% {
+    filter: drop-shadow(0 0 11px rgba(253, 224, 71, 0.82));
+  }
+}
+
+@keyframes tabletIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sealPop {
+  from {
+    transform: scale(0.75);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- Reactive Chicken Mascot Mood Animations ---------- */
+.mascot {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.mascot__svg {
+  display: block;
+  overflow: visible;
+}
+
+.mascot__chick,
+.mascot__eyes,
+.mascot__tails,
+.mascot__aura,
+.mascot__egg-halo,
+.mascot__sweat,
+.mascot__star,
+.mascot__spiral,
+.mascot__loose-feather {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mascot__chick {
+  transform-origin: center bottom;
+}
+
+.mascot__tails {
+  transform-origin: right center;
+  animation: mascotTailSway 3.1s ease-in-out infinite;
+}
+
+.mascot__eyes--blink {
+  animation: mascotBlink 4.2s ease-in-out infinite;
+}
+
+.mascot--idle .mascot__chick {
+  animation: mascotBreathe 3.4s ease-in-out infinite;
+}
+
+.mascot--idle .mascot__aura,
+.mascot--idle .mascot__egg-halo {
+  animation: mascotEggGlow 3.2s ease-in-out infinite;
+}
+
+.mascot--thinking .mascot__chick {
+  animation: mascotThinkTilt 2.6s ease-in-out infinite;
+}
+
+.mascot--thinking .mascot__aura,
+.mascot--thinking .mascot__egg-halo {
+  animation: mascotEggGlow 2.4s ease-in-out infinite;
+}
+
+.mascot--happy .mascot__chick {
+  animation: mascotHappyHop 0.92s cubic-bezier(0.25, 1.4, 0.5, 1) infinite;
+}
+
+.mascot--happy .mascot__aura,
+.mascot--happy .mascot__egg-halo {
+  animation: mascotEggGlowBright 1.3s ease-in-out infinite;
+}
+
+.mascot--nervous .mascot__chick {
+  animation: mascotNervousTremble 0.28s linear infinite;
+}
+
+.mascot--nervous .mascot__sweat {
+  transform-origin: top center;
+  animation: mascotSweatDrop 1.35s ease-in-out infinite;
+}
+
+.mascot--nervous .mascot__aura,
+.mascot--nervous .mascot__egg-halo {
+  animation: mascotEggGlowNervous 0.85s ease-in-out infinite;
+}
+
+.mascot--win .mascot__chick {
+  animation: mascotWinJump 1.05s cubic-bezier(0.22, 1.35, 0.45, 1) infinite;
+}
+
+.mascot--win .mascot__aura,
+.mascot--win .mascot__egg-halo {
+  animation: mascotEggGlowBright 1.1s ease-in-out infinite;
+}
+
+.mascot--win .mascot__star {
+  animation: mascotStarTwinkle 1.4s ease-in-out infinite;
+}
+
+.mascot--win .mascot__star--1 {
+  animation-delay: 0s;
+}
+
+.mascot--win .mascot__star--2 {
+  animation-delay: -0.35s;
+}
+
+.mascot--win .mascot__star--3 {
+  animation-delay: -0.7s;
+}
+
+.mascot--win .mascot__star--4 {
+  animation-delay: -1.05s;
+}
+
+.mascot--lose .mascot__chick {
+  animation: mascotLoseSway 2.7s ease-in-out infinite;
+}
+
+.mascot--lose .mascot__spiral {
+  animation: mascotSpiralSpin 3.4s linear infinite;
+}
+
+.mascot--lose .mascot__loose-feather {
+  animation: mascotLooseFeather 2.4s ease-in-out infinite;
+}
+
+.mascot--lose .mascot__loose-feather--2 {
+  animation-delay: -1.1s;
+}
+
+@keyframes mascotBreathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scaleY(1.022);
+  }
+}
+
+@keyframes mascotBlink {
+  0%,
+  44%,
+  49%,
+  100% {
+    transform: scaleY(1);
+  }
+  46.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes mascotTailSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes mascotEggGlow {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes mascotEggGlowBright {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes mascotEggGlowNervous {
+  0%,
+  100% {
+    opacity: 0.58;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes mascotThinkTilt {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(3deg);
+  }
+}
+
+@keyframes mascotHappyHop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.02, 0.96);
+  }
+  45% {
+    transform: translateY(-7px) scale(0.97, 1.04);
+  }
+  75% {
+    transform: translateY(0) scale(1.03, 0.96);
+  }
+}
+
+@keyframes mascotNervousTremble {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1.4px) rotate(-0.8deg);
+  }
+  75% {
+    transform: translateX(1.4px) rotate(0.8deg);
+  }
+}
+
+@keyframes mascotSweatDrop {
+  0% {
+    opacity: 0.35;
+    transform: translateY(-2px) scale(0.85);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.05);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translateY(5px) scale(0.9);
+  }
+}
+
+@keyframes mascotWinJump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.03, 0.95) rotate(0deg);
+  }
+  38% {
+    transform: translateY(-10px) scale(0.96, 1.05) rotate(-3deg);
+  }
+  60% {
+    transform: translateY(-7px) scale(0.98, 1.03) rotate(3deg);
+  }
+}
+
+@keyframes mascotStarTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.72) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16) rotate(18deg);
+  }
+}
+
+@keyframes mascotLoseSway {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-3.5deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(3.5deg);
+  }
+}
+
+@keyframes mascotSpiralSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mascotLooseFeather {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) rotate(-12deg);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) rotate(16deg);
+  }
+}
+
+/* ---------- Lightweight Particle Burst Layer ---------- */
+.particle-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.particle-burst--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.particle-burst--row {
+  z-index: 3;
+}
+
+.particle {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: particleFly var(--dur, 600ms) cubic-bezier(0.18, 0.72, 0.3, 1) var(--delay, 0ms)
+    both;
+}
+
+.particle__straw {
+  display: block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fae293 0%, #f4c553 60%, #c9851e 100%);
+  border: 0.5px solid #6b441b;
+  box-shadow: 0 1px 2px rgba(34, 17, 8, 0.4);
+}
+
+.particle__svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coop-feather,
+  .coop-sunbeam,
+  .coop-prop-chick,
+  .crest__plaque-wrap,
+  .hud__tries--low,
+  .nest-slot--focus,
+  .nest-slot--filled .nest-slot__nest,
+  .nest-slot__token.seal--placed .nest-slot__sprite,
+  .tray__item--pressed .tray__sprite,
+  .tablet--done,
+  .tablet--done.tablet--shake,
+  .tablet--done.tablet--gold-glow,
+  .pip-egg,
+  .pip-egg--pop,
+  .resultcard,
+  .countdown__egg,
+  .countdown__num,
+  .mascot__chick,
+  .mascot__eyes,
+  .mascot__tails,
+  .mascot__aura,
+  .mascot__egg-halo,
+  .mascot__sweat,
+  .mascot__star,
+  .mascot__spiral,
+  .mascot__loose-feather {
+    animation: none !important;
+  }
+
+  .coop-feather {
+    opacity: 0.72;
+  }
+
+  .particle-burst {
+    display: none !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .coop-feather,
+:root[data-reduced-motion='true'] .coop-sunbeam,
+:root[data-reduced-motion='true'] .coop-prop-chick,
+:root[data-reduced-motion='true'] .crest__plaque-wrap,
+:root[data-reduced-motion='true'] .hud__tries--low,
+:root[data-reduced-motion='true'] .nest-slot--focus,
+:root[data-reduced-motion='true'] .nest-slot--filled .nest-slot__nest,
+:root[data-reduced-motion='true'] .nest-slot__token.seal--placed .nest-slot__sprite,
+:root[data-reduced-motion='true'] .tray__item--pressed .tray__sprite,
+:root[data-reduced-motion='true'] .tablet--done,
+:root[data-reduced-motion='true'] .tablet--done.tablet--shake,
+:root[data-reduced-motion='true'] .tablet--done.tablet--gold-glow,
+:root[data-reduced-motion='true'] .pip-egg,
+:root[data-reduced-motion='true'] .pip-egg--pop,
+:root[data-reduced-motion='true'] .resultcard,
+:root[data-reduced-motion='true'] .countdown__egg,
+:root[data-reduced-motion='true'] .countdown__num,
+:root[data-reduced-motion='true'] .mascot__chick,
+:root[data-reduced-motion='true'] .mascot__eyes,
+:root[data-reduced-motion='true'] .mascot__tails,
+:root[data-reduced-motion='true'] .mascot__aura,
+:root[data-reduced-motion='true'] .mascot__egg-halo,
+:root[data-reduced-motion='true'] .mascot__sweat,
+:root[data-reduced-motion='true'] .mascot__star,
+:root[data-reduced-motion='true'] .mascot__spiral,
+:root[data-reduced-motion='true'] .mascot__loose-feather {
+  animation: none !important;
+}
+
+:root[data-reduced-motion='true'] .coop-feather {
+  opacity: 0.72;
+}
+
+:root[data-reduced-motion='true'] .particle-burst {
+  display: none !important;
+}

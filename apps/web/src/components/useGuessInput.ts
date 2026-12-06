@@ -139,6 +139,7 @@ export function useGuessInput({
       if (e.key === 'Escape') {
         if (hasAny) {
           e.preventDefault();
+          sfx.clear();
           reset();
         }
         return;

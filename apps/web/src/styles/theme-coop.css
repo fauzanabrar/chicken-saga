@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Chicken Saga — Warm Chicken Coop Theme Tokens & Surface Utilities
+   ========================================================================== */
+
+:root {
+  /* Core coop palette */
+  --coop-wood-dark: #3a2113;
+  --coop-wood-plank: #6e3e1f;
+  --coop-wood-light: #9a5c2e;
+  --coop-straw: #f4c553;
+  --coop-parchment: #e9d5b1;
+  --coop-green: #4b9e32;
+  --coop-bamboo: #7ea938;
+  --coop-ink: #3b2010;
+
+  /* Supporting depth, grain & accent tones */
+  --coop-wood-deep: #221108;
+  --coop-wood-mid: #552d15;
+  --coop-wood-rim: #ba7843;
+  --coop-straw-deep: #c9851e;
+  --coop-straw-light: #fae293;
+  --coop-parchment-light: #f4e6cc;
+  --coop-parchment-edge: #ccb082;
+  --coop-rope-light: #e2be84;
+  --coop-rope: #b78545;
+  --coop-rope-dark: #6b441b;
+  --coop-green-light: #69c349;
+  --coop-green-deep: #2c681b;
+  --coop-bamboo-light: #a5cd55;
+  --coop-bamboo-dark: #4f731d;
+  --coop-sunbeam: rgba(255, 232, 165, 0.24);
+  --coop-window-glow: #fff6cf;
+
+  /* Typography stacks */
+  --font-display: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- Utility: Wood Plank Texture ---------- */
+.coop-wood {
+  background-color: var(--coop-wood-plank);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 214, 168, 0.04) 0px,
+      rgba(255, 214, 168, 0.04) 2px,
+      transparent 2px,
+      transparent 16px,
+      rgba(34, 17, 8, 0.09) 16px,
+      rgba(34, 17, 8, 0.09) 18px
+    ),
+    linear-gradient(
+      180deg,
+      var(--coop-wood-light) 0%,
+      var(--coop-wood-plank) 48%,
+      var(--coop-wood-mid) 100%
+    );
+  border: 2px solid var(--coop-wood-dark);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 178, 0.25),
+    inset 0 -3px 0 rgba(34, 17, 8, 0.45),
+    0 6px 14px rgba(18, 9, 4, 0.45);
+}
+
+.coop-wood--dark {
+  background-color: var(--coop-wood-dark);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 214, 168, 0.03) 0px,
+      rgba(255, 214, 168, 0.03) 2px,
+      transparent 2px,
+      transparent 20px
+    ),
+    linear-gradient(180deg, #4b2b18 0%, var(--coop-wood-dark) 55%, var(--coop-wood-deep) 100%);
+}
+
+.coop-wood--light {
+  background-color: var(--coop-wood-light);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 226, 185, 0.08) 0px,
+      rgba(255, 226, 185, 0.08) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, var(--coop-wood-rim) 0%, var(--coop-wood-light) 55%, var(--coop-wood-plank) 100%);
+}
+
+/* ---------- Utility: Twisted Rope Texture ---------- */
+.coop-rope {
+  background-color: var(--coop-rope);
+  background-image:
+    repeating-linear-gradient(
+      -35deg,
+      var(--coop-rope-light) 0px,
+      var(--coop-rope-light) 4px,
+      var(--coop-rope) 4px,
+      var(--coop-rope) 7px,
+      var(--coop-rope-dark) 7px,
+      var(--coop-rope-dark) 9px
+    );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 238, 198, 0.35),
+    inset -1px 0 0 rgba(58, 33, 19, 0.55),
+    0 2px 5px rgba(18, 9, 4, 0.4);
+}
+
+.coop-rope--horiz {
+  background-image:
+    repeating-linear-gradient(
+      55deg,
+      var(--coop-rope-light) 0px,
+      var(--coop-rope-light) 4px,
+      var(--coop-rope) 4px,
+      var(--coop-rope) 7px,
+      var(--coop-rope-dark) 7px,
+      var(--coop-rope-dark) 9px
+    );
+}
+
+.coop-rope--ring {
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--coop-rope-light) 0deg 14deg,
+    var(--coop-rope) 14deg 24deg,
+    var(--coop-rope-dark) 24deg 30deg,
+    var(--coop-rope-light) 30deg 44deg,
+    var(--coop-rope) 44deg 54deg,
+    var(--coop-rope-dark) 54deg 60deg,
+    var(--coop-rope-light) 60deg 74deg,
+    var(--coop-rope) 74deg 84deg,
+    var(--coop-rope-dark) 84deg 90deg,
+    var(--coop-rope-light) 90deg 104deg,
+    var(--coop-rope) 104deg 114deg,
+    var(--coop-rope-dark) 114deg 120deg,
+    var(--coop-rope-light) 120deg 134deg,
+    var(--coop-rope) 134deg 144deg,
+    var(--coop-rope-dark) 144deg 150deg,
+    var(--coop-rope-light) 150deg 164deg,
+    var(--coop-rope) 164deg 174deg,
+    var(--coop-rope-dark) 174deg 180deg,
+    var(--coop-rope-light) 180deg 194deg,
+    var(--coop-rope) 194deg 204deg,
+    var(--coop-rope-dark) 204deg 210deg,
+    var(--coop-rope-light) 210deg 224deg,
+    var(--coop-rope) 224deg 234deg,
+    var(--coop-rope-dark) 234deg 240deg,
+    var(--coop-rope-light) 240deg 254deg,
+    var(--coop-rope) 254deg 264deg,
+    var(--coop-rope-dark) 264deg 270deg,
+    var(--coop-rope-light) 270deg 284deg,
+    var(--coop-rope) 284deg 294deg,
+    var(--coop-rope-dark) 294deg 300deg,
+    var(--coop-rope-light) 300deg 314deg,
+    var(--coop-rope) 314deg 324deg,
+    var(--coop-rope-dark) 324deg 330deg,
+    var(--coop-rope-light) 330deg 344deg,
+    var(--coop-rope) 344deg 354deg,
+    var(--coop-rope-dark) 354deg 360deg
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(255, 240, 200, 0.45),
+    inset 0 -2px 4px rgba(58, 33, 19, 0.65),
+    0 3px 8px rgba(18, 9, 4, 0.55);
+}
+
+/* ---------- Utility: Parchment Scroll Surface ---------- */
+.coop-parchment {
+  color: var(--coop-ink);
+  background-color: var(--coop-parchment);
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(255, 248, 232, 0.55), transparent 55%),
+    radial-gradient(ellipse at 85% 85%, rgba(166, 118, 63, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--coop-parchment-light) 0%, var(--coop-parchment) 65%, var(--coop-parchment-edge) 100%);
+  border: 1.5px solid #9f794c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -2px 6px rgba(122, 82, 38, 0.25),
+    0 3px 8px rgba(28, 14, 6, 0.35);
+}
+
+/* ---------- Utility: Bamboo Frame ---------- */
+.coop-bamboo {
+  background-color: var(--coop-bamboo);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 34px,
+      rgba(59, 89, 20, 0.55) 34px,
+      rgba(59, 89, 20, 0.55) 36px,
+      rgba(216, 245, 145, 0.35) 36px,
+      rgba(216, 245, 145, 0.35) 38px
+    ),
+    linear-gradient(
+      180deg,
+      var(--coop-bamboo-light) 0%,
+      var(--coop-bamboo) 50%,
+      var(--coop-bamboo-dark) 100%
+    );
+  border: 2px solid #3c5915;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 250, 170, 0.45),
+    inset 0 -2px 0 rgba(45, 70, 14, 0.5),
+    0 4px 10px rgba(18, 9, 4, 0.4);
+}
+
+/* ---------- Utility: Galvanized Hexagonal Chicken Wire Pattern ---------- */
+.coop-wire {
+  background-color: #29160b;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='24' viewBox='0 0 28 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 1V6L7 10V16L0 20V25M14 1V6L7 10M14 6L21 10V16L14 20V25M28 1V6L21 10M7 16L14 20M21 16L28 20' stroke='%23120904' stroke-opacity='0.78' stroke-width='2.1'/%3E%3Cpath d='M0 0V5L7 9V15L0 19V24M14 0V5L7 9M14 5L21 9V15L14 19V24M28 0V5L21 9M7 15L14 19M21 15L28 19' stroke='%23b8c4d2' stroke-opacity='0.52' stroke-width='1.2'/%3E%3Cpath d='M0 1V4M14 1V4M7 10V14M21 10V14M14 20V23' stroke='%23ffffff' stroke-opacity='0.28' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 42%, #4a2a16 0%, #2b160a 64%, #1a0c05 100%);
+  background-size: 28px 24px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPuzzle, evaluateGuess, getToken } from '@chicken-saga/shared';
 import type { Difficulty, GuessRecord, Puzzle } from '@chicken-saga/shared';
+import { HourglassIconSvg, PuzzleIconSvg } from '../assets/sprites.js';
+import { ChickenMascot, type MascotMood } from '../components/ChickenMascot.js';
 import {
   ActiveGuessRow,
   DIFF_LABEL,
@@ -8,9 +10,10 @@ import {
   Legend,
   ResultOverlay,
   SealPalette,
+  StageBoard,
 } from '../components/board.js';
 import { useGuessInput } from '../components/useGuessInput.js';
-import { recordMatch, sfx } from '../utils/prefs.js';
+import { isReducedMotion, recordMatch, sfx } from '../utils/prefs.js';
 
 interface Props {
   difficulty: Difficulty;
@@ -39,9 +42,14 @@ export function SoloGame({ difficulty, onExit }: Props) {
   const submitGuess = useCallback(
     (guess: string[]) => {
       const feedback = evaluateGuess(puzzle, guess);
+      const nextLen = history.length + 1;
+      const willFinish = feedback.green === slots || nextLen >= maxAttempts;
+      if (!willFinish) {
+        sfx.feedback(feedback.green, feedback.yellow);
+      }
       setHistory((prev) => [...prev, { guess, feedback }]);
     },
-    [puzzle],
+    [puzzle, history.length, slots, maxAttempts],
   );
 
   const input = useGuessInput({
@@ -51,8 +59,24 @@ export function SoloGame({ difficulty, onExit }: Props) {
     onSubmit: submitGuess,
   });
 
+  const lastGuess = history[history.length - 1];
+  const mascotMood: MascotMood = solved
+    ? 'win'
+    : finished
+      ? 'lose'
+      : attemptsLeft <= 2
+        ? 'nervous'
+        : lastGuess && lastGuess.feedback.green > 0
+          ? 'happy'
+          : input.hasAny
+            ? 'thinking'
+            : 'idle';
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    bottomRef.current?.scrollIntoView({
+      behavior: isReducedMotion() ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
   }, [history.length]);
 
   useEffect(() => {
@@ -73,24 +97,37 @@ export function SoloGame({ difficulty, onExit }: Props) {
 
   return (
     <div className="game">
-      <div className="hud">
+      <div className="hud hud--coop">
+        <div className="hud__hangers" aria-hidden="true">
+          <span className="hud__rope coop-rope" />
+          <span className="hud__rope coop-rope" />
+        </div>
         <div className="hud__left">
-          <span className="hud__badge">🧩 SOLO · {DIFF_LABEL[difficulty].toUpperCase()}</span>
+          <span className="hud__badge hud__badge--solo">
+            <PuzzleIconSvg size={16} className="hud__badge-ico" />
+            <span>SOLO • {DIFF_LABEL[difficulty].toUpperCase()}</span>
+          </span>
           <span className="hud__rule">
             {puzzle.config.allowDuplicates ? 'boleh kembar' : 'tanpa kembar'}
           </span>
         </div>
         <div className="hud__right">
-          <span className={`hud__tries ${attemptsLeft <= 2 && !solved ? 'hud__tries--low' : ''}`}>
-            ⏳ <strong>{Math.max(0, attemptsLeft)}</strong>/{maxAttempts}
+          <span
+            className={`hud__tries ${attemptsLeft <= 2 && !solved ? 'hud__tries--low' : ''}`}
+            aria-label={`Sisa ${Math.max(0, attemptsLeft)} dari ${maxAttempts} percobaan`}
+          >
+            <HourglassIconSvg size={14} className="hud__tries-ico" />
+            <span className="hud__tries-num">
+              <strong>{Math.max(0, attemptsLeft)}</strong>/{maxAttempts}
+            </span>
           </span>
-          <button type="button" className="ghost" onClick={onExit}>
+          <button type="button" className="ghost hud__menu" onClick={onExit}>
             Menu
           </button>
         </div>
       </div>
 
-      <div className="meter" aria-hidden="true">
+      <div className="meter meter--straw" aria-hidden="true">
         <div
           className="meter__fill"
           style={{ width: `${Math.min(100, (history.length / maxAttempts) * 100)}%` }}
@@ -109,31 +146,54 @@ export function SoloGame({ difficulty, onExit }: Props) {
               Hasil
             </button>
             <button type="button" className="submit" onClick={newGame}>
-              Main Lagi
+              <span className="submit__label">Main Lagi</span>
             </button>
           </div>
         </div>
       )}
 
-      <div className="stage">
-        {history.length === 0 && !finished && (
-          <div className="stage__empty">
-            <span>🔮</span>
-            <p>Pasang {slots} segel di bawah untuk menguji kombinasi pertamamu.</p>
-          </div>
-        )}
-        {history.map((h, r) => (
-          <GuessRow
-            key={r}
-            index={r}
-            seals={h.guess}
-            slots={slots}
-            green={h.feedback.green}
-            yellow={h.feedback.yellow}
-          />
-        ))}
-        <div ref={bottomRef} />
-      </div>
+      <StageBoard>
+        <div className="stage">
+          <div className="stage__paper" aria-hidden="true" />
+          {history.length === 0 && !finished && (
+            <div className="stage__empty">
+              <ChickenMascot mood={mascotMood} size="md" />
+              <p>Pasang {slots} segel di bawah untuk menguji kombinasi pertamamu.</p>
+            </div>
+          )}
+          {history.length > 0 && (
+            <>
+              <div className="stage__header">
+                <ChickenMascot mood={mascotMood} size="sm" />
+                <div className="stage__header-info">
+                  <span className="stage__header-title">GULUNGAN TEBAKAN</span>
+                  <span className="stage__header-count">
+                    {solved
+                      ? `🏆 Terpecahkan dalam ${history.length} tebakan`
+                      : finished
+                        ? `💀 ${history.length}/${maxAttempts} kesempatan habis`
+                        : `Percobaan ${history.length} dari ${maxAttempts}`}
+                  </span>
+                </div>
+              </div>
+              <div className="stage__rows">
+                {history.map((h, r) => (
+                  <GuessRow
+                    key={r}
+                    index={r}
+                    seals={h.guess}
+                    slots={slots}
+                    green={h.feedback.green}
+                    yellow={h.feedback.yellow}
+                    isLatest={r === history.length - 1}
+                  />
+                ))}
+                <div ref={bottomRef} />
+              </div>
+            </>
+          )}
+        </div>
+      </StageBoard>
 
       {!finished && (
         <div className="dock">
@@ -157,7 +217,6 @@ export function SoloGame({ difficulty, onExit }: Props) {
 
       {finished && !dismissedResult && (
         <ResultOverlay
-          badge={solved ? '🏆' : '💀'}
           variant={solved ? 'win' : 'lose'}
           title={solved ? 'SEGEL TERPECAHKAN!' : 'KEKKAI TERTUTUP'}
           subtitle={

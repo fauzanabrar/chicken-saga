@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   DIFFICULTIES,
   DIFFICULTY_PRESETS,
@@ -9,30 +9,93 @@ import {
   type Difficulty,
 } from '@chicken-saga/shared';
 import {
+  CountdownEggSvg,
+  DiffBadgeSprite,
+  EggPipSprite,
+  FlagIconSvg,
+  HourglassIconSvg,
+  NinjaChickSvg,
+  SwordsIconSvg,
+} from '../assets/sprites.js';
+import { ChickenMascot, type MascotMood } from '../components/ChickenMascot.js';
+import { ParticleBurst } from '../components/ParticleBurst.js';
+import {
   ActiveGuessRow,
   DIFF_LABEL,
   GuessRow,
   Legend,
   ResultOverlay,
-  Seal,
   SealPalette,
+  SecretAltar,
+  StageBoard,
 } from '../components/board.js';
 import { useGuessInput } from '../components/useGuessInput.js';
 import { useRoom, type PlayerSnap } from '../net/useRoom.js';
 import type { DuelMode, GameSession } from '../types.js';
-import { recordMatch, sfx } from '../utils/prefs.js';
+import { isReducedMotion, recordMatch, sfx } from '../utils/prefs.js';
 
 interface Props {
   session: Extract<GameSession, { kind: 'duel' }>;
   onExit: () => void;
 }
 
-const DIFF_ICON: Record<Difficulty, string> = {
-  easy: '🥚',
-  medium: '🪶',
-  hard: '🐔',
-  extreme: '🔥',
-};
+function ModeBadge({
+  mode,
+  difficulty,
+}: {
+  mode: DuelMode;
+  difficulty: Difficulty;
+}) {
+  const isRace = mode === 'race';
+  return (
+    <span className={`hud__badge ${isRace ? 'hud__badge--race' : 'hud__badge--cross'}`}>
+      {isRace ? (
+        <FlagIconSvg size={15} className="hud__badge-ico" />
+      ) : (
+        <SwordsIconSvg size={15} className="hud__badge-ico" />
+      )}
+      <span>
+        {isRace ? 'BALAPAN' : 'ADU SILANG'} • {DIFF_LABEL[difficulty].toUpperCase()}
+      </span>
+    </span>
+  );
+}
+
+function MultiHud({
+  mode,
+  difficulty,
+  rule,
+  leftExtra,
+  rightExtra,
+  onExit,
+}: {
+  mode: DuelMode;
+  difficulty: Difficulty;
+  rule?: string;
+  leftExtra?: ReactNode;
+  rightExtra?: ReactNode;
+  onExit: () => void;
+}) {
+  return (
+    <div className="hud hud--coop">
+      <div className="hud__hangers" aria-hidden="true">
+        <span className="hud__rope coop-rope" />
+        <span className="hud__rope coop-rope" />
+      </div>
+      <div className="hud__left">
+        <ModeBadge mode={mode} difficulty={difficulty} />
+        {rule && <span className="hud__rule">{rule}</span>}
+        {leftExtra}
+      </div>
+      <div className="hud__right">
+        {rightExtra}
+        <button type="button" className="ghost hud__menu" onClick={onExit}>
+          Keluar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function MultiGame({ session, onExit }: Props) {
   const room = useRoom(session);
@@ -54,6 +117,7 @@ export function MultiGame({ session, onExit }: Props) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const recordedRef = useRef(false);
   const prevPhaseRef = useRef<string | undefined>(undefined);
+  const prevHistoryLenRef = useRef(0);
 
   const paletteIds = useMemo(
     () => (s?.palette?.length ? s.palette : paletteFor(cfg)),
@@ -111,8 +175,24 @@ export function MultiGame({ session, onExit }: Props) {
 
   const myHistoryCount = me?.history.length ?? 0;
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    bottomRef.current?.scrollIntoView({
+      behavior: isReducedMotion() ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
   }, [myHistoryCount]);
+
+  useEffect(() => {
+    if (phase !== 'playing') {
+      prevHistoryLenRef.current = 0;
+      return;
+    }
+    const prevLen = prevHistoryLenRef.current;
+    prevHistoryLenRef.current = myHistoryCount;
+    if (myHistoryCount > prevLen && !me?.solved) {
+      const latest = me?.history[myHistoryCount - 1];
+      if (latest) sfx.feedback(latest.green, latest.yellow);
+    }
+  }, [phase, myHistoryCount, me?.solved, me?.history]);
 
   useEffect(() => {
     if (phase !== 'finished' || !s?.winner || recordedRef.current) return;
@@ -128,7 +208,7 @@ export function MultiGame({ session, onExit }: Props) {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = phase;
     if (phase === 'countdown' && countdownVal > 0) {
-      sfx.place();
+      sfx.tick();
     } else if (prev === 'countdown' && (phase === 'playing' || phase === 'setup')) {
       sfx.submit();
     }
@@ -169,37 +249,41 @@ export function MultiGame({ session, onExit }: Props) {
     const needsPw = room.errorCode === 401;
     return (
       <div className="gamebox gate">
-        <span className="hud__badge">
-          {modeBadge} · {DIFF_LABEL[activeDiff].toUpperCase()}
-        </span>
-        {room.error ? <div className="error">{room.error}</div> : <div className="spinner">🐓</div>}
-        <p className="gate__title">
-          {needsPw
-            ? '🔒 Masukkan Password Room'
-            : room.error
-              ? 'Koneksi Bermasalah'
-              : 'Menghubungkan Room…'}
-        </p>
+        <div className="gamebox__scroll coop-parchment gate__body">
+          <ModeBadge mode={activeMode} difficulty={activeDiff} />
+          {room.error ? (
+            <div className="error">{room.error}</div>
+          ) : (
+            <ChickenMascot mood="thinking" size="md" />
+          )}
+          <p className="gate__title">
+            {needsPw
+              ? '🔒 Masukkan Password Room'
+              : room.error
+                ? 'Koneksi Bermasalah'
+                : 'Menghubungkan Room…'}
+          </p>
 
-        {needsPw && (
-          <form className="pwretry" onSubmit={handleRetryPassword}>
-            <input
-              type="password"
-              value={retryPassword}
-              maxLength={32}
-              autoFocus
-              placeholder="Password room..."
-              onChange={(e) => setRetryPassword(e.target.value)}
-            />
-            <button type="submit" className="cta" disabled={!retryPassword.trim()}>
-              Masuk Room
-            </button>
-          </form>
-        )}
+          {needsPw && (
+            <form className="pwretry" onSubmit={handleRetryPassword}>
+              <input
+                type="password"
+                value={retryPassword}
+                maxLength={32}
+                autoFocus
+                placeholder="Password room..."
+                onChange={(e) => setRetryPassword(e.target.value)}
+              />
+              <button type="submit" className="cta" disabled={!retryPassword.trim()}>
+                Masuk Room
+              </button>
+            </form>
+          )}
 
-        <button type="button" className="ghost" onClick={leaveAndExit}>
-          Kembali
-        </button>
+          <button type="button" className="ghost" onClick={leaveAndExit}>
+            Kembali
+          </button>
+        </div>
       </div>
     );
   }
@@ -221,247 +305,254 @@ export function MultiGame({ session, onExit }: Props) {
 
     return (
       <div className="game">
-        <div className="hud">
-          <div className="hud__left">
-            <span className="hud__badge">
-              {modeBadge} · {DIFF_LABEL[activeDiff].toUpperCase()}
-            </span>
-            <span className="hud__badge">
+        <MultiHud
+          mode={activeMode}
+          difficulty={activeDiff}
+          leftExtra={
+            <span className="hud__badge hud__badge--count">
               {hasPw ? '🔒 ' : ''}👥 {playerCount}/{s.maxPlayers}
             </span>
-          </div>
-          <button type="button" className="ghost" onClick={leaveAndExit}>
-            Keluar
-          </button>
-        </div>
+          }
+          onExit={leaveAndExit}
+        />
 
         <div className="gamebox lobbybox">
-          <div
-            className="seatstrip"
-            style={{ gridTemplateColumns: `repeat(${seatSlots.length}, minmax(0, 1fr))` }}
-          >
-            {seatSlots.map((p, i) => {
-              if (!p) {
+          <div className="gamebox__scroll coop-parchment lobbybox__scroll">
+            <div
+              className="seatstrip"
+              style={{ gridTemplateColumns: `repeat(${seatSlots.length}, minmax(0, 1fr))` }}
+            >
+              {seatSlots.map((p, i) => {
+                if (!p) {
+                  return (
+                    <div key={`empty-${i}`} className="seat seat--empty">
+                      <div className="seat__basket" aria-hidden="true">
+                        <span className="seat__ico">＋</span>
+                      </div>
+                      <span className="seat__name">Kosong</span>
+                    </div>
+                  );
+                }
+                const pIsHost = p.id === s.hostId;
+                const pIsMe = p.id === room.sessionId;
                 return (
-                  <div key={`empty-${i}`} className="seat seat--empty">
-                    <span className="seat__ico">＋</span>
-                    <span className="seat__name">Kosong</span>
+                  <div
+                    key={p.id}
+                    className={`seat ${pIsMe ? 'seat--me' : ''} ${pIsHost ? 'seat--host' : p.ready ? 'seat--ready' : ''}`}
+                  >
+                    {(pIsHost || p.ready) && (
+                      <span className="seat__badge" aria-hidden="true">
+                        {pIsHost ? '👑' : '✅'}
+                      </span>
+                    )}
+                    <div className="seat__basket" aria-hidden="true">
+                      <NinjaChickSvg variant="head" size={26} />
+                    </div>
+                    <span className="seat__name">{p.name}</span>
+                    <span className="seat__tag">
+                      {pIsHost ? 'HOST' : p.ready ? 'READY' : 'WAIT'}
+                    </span>
                   </div>
                 );
-              }
-              const pIsHost = p.id === s.hostId;
-              const pIsMe = p.id === room.sessionId;
-              return (
-                <div
-                  key={p.id}
-                  className={`seat ${pIsMe ? 'seat--me' : ''} ${pIsHost ? 'seat--host' : p.ready ? 'seat--ready' : ''}`}
-                >
-                  <span className="seat__ico" aria-hidden="true">
-                    {pIsHost ? '👑' : p.ready ? '✅' : '🐓'}
-                  </span>
-                  <span className="seat__name">{p.name}</span>
-                  <span className="seat__tag">
-                    {pIsHost ? 'HOST' : p.ready ? 'READY' : 'WAIT'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          {shareUrl && playerCount < s.maxPlayers && (
-            <div className="sharechip">
-              <input
-                readOnly
-                value={shareUrl}
-                aria-label="Link undangan room"
-                onClick={(e) => e.currentTarget.select()}
-              />
-              <button type="button" onClick={() => void copyShareLink()}>
-                {copiedLink ? '✅ Tersalin' : '🔗 Salin'}
-              </button>
+              })}
             </div>
-          )}
 
-          {isHost ? (
-            <div className="lobbywell">
-              <div className="lobbysec">
-                <span className="lobbysec__lbl">MODE</span>
-                <div className="hostmode-row">
-                  <button
-                    type="button"
-                    className={`hostpill ${activeMode === 'race' ? 'hostpill--yellow' : ''}`}
-                    aria-pressed={activeMode === 'race'}
-                    onClick={() => {
-                      sfx.place();
-                      room.send('update_rules', { mode: 'race' });
-                    }}
-                  >
-                    🏁 Balapan Segel
-                  </button>
-                  <button
-                    type="button"
-                    className={`hostpill ${activeMode === 'cross' ? 'hostpill--blue' : ''}`}
-                    aria-pressed={activeMode === 'cross'}
-                    onClick={() => {
-                      sfx.place();
-                      room.send('update_rules', { mode: 'cross' });
-                    }}
-                  >
-                    ⚔️ Adu Silang
-                  </button>
-                </div>
+            {shareUrl && playerCount < s.maxPlayers && (
+              <div className="sharechip">
+                <input
+                  readOnly
+                  value={shareUrl}
+                  aria-label="Link undangan room"
+                  onClick={(e) => e.currentTarget.select()}
+                />
+                <button type="button" onClick={() => void copyShareLink()}>
+                  {copiedLink ? '✅ Tersalin' : '🔗 Salin'}
+                </button>
               </div>
+            )}
 
-              <div className="lobbysec">
-                <span className="lobbysec__lbl">TINGKAT KESULITAN</span>
-                <div className="ranks">
-                  {DIFFICULTIES.map((d) => (
+            {isHost ? (
+              <div className="lobbywell">
+                <div className="lobbysec">
+                  <span className="lobbysec__lbl">MODE</span>
+                  <div className="hostmode-row">
                     <button
                       type="button"
-                      key={d}
-                      data-diff={d}
-                      className={`rank ${activeDiff === d ? 'rank--on' : ''}`}
-                      aria-pressed={activeDiff === d}
+                      className={`hostpill ${activeMode === 'race' ? 'hostpill--yellow' : ''}`}
+                      aria-pressed={activeMode === 'race'}
                       onClick={() => {
                         sfx.place();
-                        room.send('update_rules', { difficulty: d });
+                        room.send('update_rules', { mode: 'race' });
                       }}
                     >
-                      <span className="rank__icon" aria-hidden="true">
-                        {DIFF_ICON[d]}
-                      </span>
-                      <span className="rank__name">{DIFF_LABEL[d]}</span>
+                      🏁 Balapan Segel
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lobbysec">
-                <span className="lobbysec__lbl">MAKSIMAL PEMAIN</span>
-                <div className="limitpills">
-                  {ROOM_PLAYER_CHOICES.map((cnt) => (
                     <button
                       type="button"
-                      key={cnt}
-                      disabled={cnt < playerCount}
-                      className={`limitpill ${s.maxPlayers === cnt ? 'limitpill--on' : ''}`}
-                      aria-pressed={s.maxPlayers === cnt}
+                      className={`hostpill ${activeMode === 'cross' ? 'hostpill--blue' : ''}`}
+                      aria-pressed={activeMode === 'cross'}
                       onClick={() => {
                         sfx.place();
-                        room.send('update_rules', { maxPlayers: cnt });
+                        room.send('update_rules', { mode: 'cross' });
                       }}
                     >
-                      {cnt}
+                      ⚔️ Adu Silang
                     </button>
-                  ))}
+                  </div>
+                </div>
+
+                <div className="lobbysec">
+                  <span className="lobbysec__lbl">TINGKAT KESULITAN</span>
+                  <div className="ranks">
+                    {DIFFICULTIES.map((d) => (
+                      <button
+                        type="button"
+                        key={d}
+                        data-diff={d}
+                        className={`rank ${activeDiff === d ? 'rank--on' : ''}`}
+                        aria-pressed={activeDiff === d}
+                        onClick={() => {
+                          sfx.place();
+                          room.send('update_rules', { difficulty: d });
+                        }}
+                      >
+                        <span className="rank__icon" aria-hidden="true">
+                          <DiffBadgeSprite difficulty={d} size={22} />
+                        </span>
+                        <span className="rank__name">{DIFF_LABEL[d]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lobbysec">
+                  <span className="lobbysec__lbl">MAKSIMAL PEMAIN</span>
+                  <div className="limitpills">
+                    {ROOM_PLAYER_CHOICES.map((cnt) => (
+                      <button
+                        type="button"
+                        key={cnt}
+                        disabled={cnt < playerCount}
+                        className={`limitpill ${s.maxPlayers === cnt ? 'limitpill--on' : ''}`}
+                        aria-pressed={s.maxPlayers === cnt}
+                        onClick={() => {
+                          sfx.place();
+                          room.send('update_rules', { maxPlayers: cnt });
+                        }}
+                      >
+                        {cnt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lobbysec lobbysec--foot orbkey">
+                  <span>
+                    {isRace ? '🏁 Tebak kode sama' : '⚔️ Saling bikin kode'} · {s.slots} slot ·{' '}
+                    {paletteIds.length} segel · {s.maxAttempts}x ·{' '}
+                    {cfg.allowDuplicates ? 'kode kembar' : 'kode unik'}
+                  </span>
                 </div>
               </div>
+            ) : (
+              <div className="lobbywell guestbrief">
+                {rulesUpdated && <span className="rulealert">⚠️ Aturan diubah Host</span>}
 
-              <div className="lobbysec lobbysec--foot orbkey">
-                <span>
-                  {isRace ? '🏁 Tebak kode sama' : '⚔️ Saling bikin kode'} · {s.slots} slot ·{' '}
-                  {paletteIds.length} segel · {s.maxAttempts}x ·{' '}
-                  {cfg.allowDuplicates ? 'kode kembar' : 'kode unik'}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="lobbywell guestbrief">
-              {rulesUpdated && <span className="rulealert">⚠️ Aturan diubah Host</span>}
-
-              <div className="guestfacts">
-                <div className="guestfact">
-                  <span className="guestfact__lbl">MODE</span>
-                  <strong className="guestfact__val">
-                    {isRace ? '🏁 Balapan' : '⚔️ Adu Silang'}
-                  </strong>
+                <div className="guestfacts">
+                  <div className="guestfact">
+                    <span className="guestfact__lbl">MODE</span>
+                    <strong className="guestfact__val">
+                      {isRace ? '🏁 Balapan' : '⚔️ Adu Silang'}
+                    </strong>
+                  </div>
+                  <div className="guestfact">
+                    <span className="guestfact__lbl">KESULITAN</span>
+                    <strong className="guestfact__val">
+                      <DiffBadgeSprite difficulty={activeDiff} size={15} />
+                      <span>{DIFF_LABEL[activeDiff]}</span>
+                    </strong>
+                  </div>
+                  <div className="guestfact">
+                    <span className="guestfact__lbl">MAKS PEMAIN</span>
+                    <strong className="guestfact__val">👥 {s.maxPlayers}</strong>
+                  </div>
                 </div>
-                <div className="guestfact">
-                  <span className="guestfact__lbl">KESULITAN</span>
-                  <strong className="guestfact__val">
-                    {DIFF_ICON[activeDiff]} {DIFF_LABEL[activeDiff]}
-                  </strong>
+
+                <div className="lobbysec guestbrief__body">
+                  <p className="guestbrief__line">
+                    {isRace
+                      ? 'Tebak 1 kode sama. Paling cepat menang!'
+                      : 'Susun kode rahasia, lalu adu cepat bobol kode lawan!'}
+                  </p>
+
+                  <div className="specrow">
+                    <span>🎯 {s.slots} Slot</span>
+                    <span>🐔 {paletteIds.length} Segel</span>
+                    <span>🔢 {s.maxAttempts}x</span>
+                    <span>{cfg.allowDuplicates ? '🔁 Kode Kembar' : '✨ Kode Unik'}</span>
+                  </div>
                 </div>
-                <div className="guestfact">
-                  <span className="guestfact__lbl">MAKS PEMAIN</span>
-                  <strong className="guestfact__val">👥 {s.maxPlayers}</strong>
+
+                <div className="orbkey orbkey--sep">
+                  <span className="orbkey__item">
+                    <EggPipSprite kind="green" size={13} /> Tepat
+                  </span>
+                  <span className="orbkey__item">
+                    <EggPipSprite kind="yellow" size={13} /> Geser
+                  </span>
+                  <span className="orbkey__item">
+                    <EggPipSprite kind="none" size={13} /> Salah
+                  </span>
+                  <span>· Tebakan boleh kembar</span>
                 </div>
               </div>
+            )}
 
-              <div className="lobbysec guestbrief__body">
-                <p className="guestbrief__line">
-                  {isRace
-                    ? 'Tebak 1 kode sama. Paling cepat menang!'
-                    : 'Susun kode rahasia, lalu adu cepat bobol kode lawan!'}
-                </p>
+            {room.error && <div className="error error--inline">{room.error}</div>}
 
-                <div className="specrow">
-                  <span>🎯 {s.slots} Slot</span>
-                  <span>🐔 {paletteIds.length} Segel</span>
-                  <span>🔢 {s.maxAttempts}x</span>
-                  <span>{cfg.allowDuplicates ? '🔁 Kode Kembar' : '✨ Kode Unik'}</span>
-                </div>
-              </div>
-
-              <div className="orbkey orbkey--sep">
-                <span className="orbkey__item">
-                  <span className="pip pip--green" /> Tepat
-                </span>
-                <span className="orbkey__item">
-                  <span className="pip pip--yellow" /> Geser
-                </span>
-                <span className="orbkey__item">
-                  <span className="pip pip--none" /> Salah
-                </span>
-                <span>· Tebakan boleh kembar</span>
-              </div>
-            </div>
-          )}
-
-          {room.error && <div className="error error--inline">{room.error}</div>}
-
-          {isHost ? (
-            <button
-              type="button"
-              className="cta"
-              disabled={!allGuestsReady}
-              onClick={() => {
-                sfx.submit();
-                room.send('start', {});
-              }}
-            >
-              {playerCount < MIN_ROOM_PLAYERS
-                ? `⏳ TUNGGU PEMAIN (${playerCount}/${s.maxPlayers})`
-                : !allGuestsReady
-                  ? `⏳ TUNGGU READY (${readyGuests}/${guests.length})`
-                  : '▶ START GAME'}
-            </button>
-          ) : me?.ready ? (
-            <div className="readybar">
-              <span>✅ SIAP · Tunggu Host Start</span>
+            {isHost ? (
               <button
                 type="button"
-                className="ghost"
+                className="cta"
+                disabled={!allGuestsReady}
                 onClick={() => {
-                  sfx.clear();
-                  room.send('ready', { ready: false });
+                  sfx.submit();
+                  room.send('start', {});
                 }}
               >
-                Batal
+                {playerCount < MIN_ROOM_PLAYERS
+                  ? `⏳ TUNGGU PEMAIN (${playerCount}/${s.maxPlayers})`
+                  : !allGuestsReady
+                    ? `⏳ TUNGGU READY (${readyGuests}/${guests.length})`
+                    : '▶ START GAME'}
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="cta"
-              onClick={() => {
-                sfx.submit();
-                room.send('ready', { ready: true });
-              }}
-            >
-              ✅ READY
-            </button>
-          )}
+            ) : me?.ready ? (
+              <div className="readybar">
+                <span>✅ SIAP · Tunggu Host Start</span>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    sfx.clear();
+                    room.send('ready', { ready: false });
+                  }}
+                >
+                  Batal
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="cta"
+                onClick={() => {
+                  sfx.submit();
+                  room.send('ready', { ready: true });
+                }}
+              >
+                ✅ READY
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -469,25 +560,22 @@ export function MultiGame({ session, onExit }: Props) {
 
   // ---- 3-2-1 Animated Countdown ----
   if (s.phase === 'countdown') {
+    const countNum = s.countdown || 1;
     return (
       <div className="game">
-        <div className="hud">
-          <span className="hud__badge">
-            {modeBadge} · {DIFF_LABEL[activeDiff].toUpperCase()}
-          </span>
-          <button type="button" className="ghost" onClick={leaveAndExit}>
-            Keluar
-          </button>
-        </div>
+        <MultiHud mode={activeMode} difficulty={activeDiff} onExit={leaveAndExit} />
 
         <div className="gamebox gate countdown">
-          <p className="countdown__label">Bersiap…</p>
-          <div key={s.countdown} className="countdown__num">
-            {s.countdown || 1}
+          <div className="gamebox__scroll coop-parchment gate__body">
+            <p className="countdown__label">Bersiap…</p>
+            <div key={countNum} className="countdown__egg-wrap">
+              <CountdownEggSvg count={countNum} size={132} className="countdown__egg" />
+              <span className="countdown__num">{countNum}</span>
+            </div>
+            <p className="countdown__sub">
+              {modeBadge} · {allPlayers.length} Pemain
+            </p>
           </div>
-          <p className="countdown__sub">
-            {modeBadge} · {allPlayers.length} Pemain
-          </p>
         </div>
       </div>
     );
@@ -497,21 +585,21 @@ export function MultiGame({ session, onExit }: Props) {
   if (s.phase === 'setup') {
     return (
       <div className="game">
-        <div className="hud">
-          <div className="hud__left">
-            <span className="hud__badge">⚔️ ADU SILANG · {DIFF_LABEL[activeDiff].toUpperCase()}</span>
-            <span className="hud__rule">susun segel</span>
-          </div>
-          <button type="button" className="ghost" onClick={leaveAndExit}>
-            Keluar
-          </button>
-        </div>
+        <MultiHud
+          mode={activeMode}
+          difficulty={activeDiff}
+          rule="susun segel"
+          onExit={leaveAndExit}
+        />
 
         {opponents.length > 0 && (
           <div className={`oppsgrid ${opponents.length === 1 ? 'oppsgrid--single' : ''}`}>
             {opponents.map((opp) => (
               <div key={opp.id} className="vshud">
-                <span className="vshud__name">🐓 {opp.name}</span>
+                <span className="vshud__name">
+                  <NinjaChickSvg variant="head" size={18} />
+                  <span className="vshud__name-text">{opp.name}</span>
+                </span>
                 <span className={`vshud__status ${opp.ready ? 'vshud__status--ok' : ''}`}>
                   {opp.ready ? '✅ Siap' : '⏳ Menyusun…'}
                 </span>
@@ -522,27 +610,27 @@ export function MultiGame({ session, onExit }: Props) {
 
         {me?.ready ? (
           <div className="gamebox gate">
-            <p className="gate__title">🔒 Kode Rahasia Terkunci</p>
-            {lockedSecret && (
-              <div className="row__seals row__seals--center">
-                {lockedSecret.map((id, i) => (
-                  <Seal key={i} token={getToken(id)!} />
-                ))}
-              </div>
-            )}
-            <p className="hint">Menunggu pemain lain mengunci kodenya…</p>
+            <div className="gamebox__scroll coop-parchment gate__body">
+              <ChickenMascot mood="idle" size="md" />
+              <p className="gate__title">🔒 Kode Rahasia Terkunci</p>
+              {lockedSecret && <SecretAltar label="KODE RAHASIAMU" seals={lockedSecret} />}
+              <p className="hint">Menunggu pemain lain mengunci kodenya…</p>
+            </div>
           </div>
         ) : (
           <>
-            <div className="stage">
-              <div className="stage__empty">
-                <span>🔐</span>
-                <p>
-                  Susun {slots} segel {enforceDistinct ? '(semua berbeda) ' : ''}untuk dipecahkan{' '}
-                  <strong>{me?.targetName || 'pemain lain'}</strong>.
-                </p>
+            <StageBoard>
+              <div className="stage">
+                <div className="stage__paper" aria-hidden="true" />
+                <div className="stage__empty">
+                  <ChickenMascot mood="thinking" size="md" />
+                  <p>
+                    Susun {slots} segel {enforceDistinct ? '(semua berbeda) ' : ''}untuk dipecahkan{' '}
+                    <strong>{me?.targetName || 'pemain lain'}</strong>.
+                  </p>
+                </div>
               </div>
-            </div>
+            </StageBoard>
             <div className="dock">
               <ActiveGuessRow
                 current={input.current}
@@ -584,25 +672,48 @@ export function MultiGame({ session, onExit }: Props) {
         ? `${winnerPlayer.name.toUpperCase()} MENANG!`
         : 'KAMU KALAH';
 
+  const lastHistory = me?.history[myHistoryCount - 1];
+  const mascotMood: MascotMood = finished
+    ? isWin
+      ? 'win'
+      : isDraw
+        ? 'idle'
+        : 'lose'
+    : me?.solved
+      ? 'win'
+      : attemptsLeft <= 2
+        ? 'nervous'
+        : lastHistory && lastHistory.green > 0
+          ? 'happy'
+          : input.hasAny
+            ? 'thinking'
+            : 'idle';
+
   return (
     <div className="game">
-      <div className="hud">
-        <div className="hud__left">
-          <span className="hud__badge">
-            {modeBadge} · {DIFF_LABEL[activeDiff].toUpperCase()}
+      <MultiHud
+        mode={activeMode}
+        difficulty={activeDiff}
+        rule={cfg.allowDuplicates ? 'boleh kembar' : 'tanpa kembar'}
+        rightExtra={
+          <span
+            className={`hud__tries ${attemptsLeft <= 2 && !me?.solved ? 'hud__tries--low' : ''}`}
+            aria-label={`Sisa ${Math.max(0, attemptsLeft)} dari ${s.maxAttempts} percobaan`}
+          >
+            <HourglassIconSvg size={14} className="hud__tries-ico" />
+            <span className="hud__tries-num">
+              <strong>{Math.max(0, attemptsLeft)}</strong>/{s.maxAttempts}
+            </span>
           </span>
-          <span className="hud__rule">
-            {cfg.allowDuplicates ? 'boleh kembar' : 'tanpa kembar'}
-          </span>
-        </div>
-        <div className="hud__right">
-          <span className={`hud__tries ${attemptsLeft <= 2 && !me?.solved ? 'hud__tries--low' : ''}`}>
-            ⏳ <strong>{Math.max(0, attemptsLeft)}</strong>/{s.maxAttempts}
-          </span>
-          <button type="button" className="ghost" onClick={leaveAndExit}>
-            Keluar
-          </button>
-        </div>
+        }
+        onExit={leaveAndExit}
+      />
+
+      <div className="meter meter--straw" aria-hidden="true">
+        <div
+          className="meter__fill"
+          style={{ width: `${Math.min(100, ((me?.attempts ?? 0) / s.maxAttempts) * 100)}%` }}
+        />
       </div>
 
       <OpponentsPanel opponents={opponents} maxAttempts={s.maxAttempts} />
@@ -617,45 +728,87 @@ export function MultiGame({ session, onExit }: Props) {
               Hasil
             </button>
             <button type="button" className="submit" onClick={leaveAndExit}>
-              Menu
+              <span className="submit__label">Menu</span>
             </button>
           </div>
         </div>
       )}
 
-      <div className="stage">
-        {myHistoryCount === 0 && canGuess && (
-          <div className="stage__empty">
-            <span>⚔️</span>
-            <p>
-              {activeMode === 'cross' && me?.targetName ? (
-                <>
-                  Pecahkan {slots} segel buatan <strong>{me.targetName}</strong> lebih cepat dari
-                  pemain lain!
-                </>
-              ) : (
-                <>Pecahkan {slots} segel rahasia lebih cepat dari pemain lain!</>
+      <StageBoard>
+        <div className="stage">
+          <div className="stage__paper" aria-hidden="true" />
+          {myHistoryCount === 0 && canGuess && (
+            <div className="stage__empty">
+              <ChickenMascot mood={mascotMood} size="md" />
+              <p>
+                {activeMode === 'cross' && me?.targetName ? (
+                  <>
+                    Pecahkan {slots} segel buatan <strong>{me.targetName}</strong> lebih cepat dari
+                    pemain lain!
+                  </>
+                ) : (
+                  <>Pecahkan {slots} segel rahasia lebih cepat dari pemain lain!</>
+                )}
+              </p>
+            </div>
+          )}
+          {(myHistoryCount > 0 || !canGuess) && (
+            <>
+              <div className="stage__header">
+                <div className="stage__mascot-wrap">
+                  <ChickenMascot mood={mascotMood} size="sm" />
+                  {lastHistory && lastHistory.green > 0 && myHistoryCount > 0 && (
+                    <ParticleBurst
+                      burstKey={myHistoryCount}
+                      variant="feather"
+                      count={6}
+                    />
+                  )}
+                </div>
+                <div className="stage__header-info">
+                  <span className="stage__header-title">
+                    {activeMode === 'cross' && me?.targetName
+                      ? `SEGEL ${me.targetName.toUpperCase()}`
+                      : 'GULUNGAN TEBAKAN'}
+                  </span>
+                  <span className="stage__header-count">
+                    {finished
+                      ? `${isWin ? '🏆' : isDraw ? '🤝' : '💀'} ${outcome}`
+                      : me?.solved
+                        ? `🏆 Terpecahkan dalam ${myHistoryCount} tebakan`
+                        : exhausted
+                          ? `⏳ ${myHistoryCount}/${s.maxAttempts} kesempatan habis`
+                          : `Percobaan ${myHistoryCount} dari ${s.maxAttempts}`}
+                  </span>
+                </div>
+              </div>
+              {myHistoryCount > 0 && (
+                <div className="stage__rows">
+                  {(me?.history ?? []).map((h, r) => (
+                    <GuessRow
+                      key={r}
+                      index={r}
+                      seals={h.seals}
+                      slots={slots}
+                      green={h.green}
+                      yellow={h.yellow}
+                      isLatest={r === myHistoryCount - 1}
+                    />
+                  ))}
+                  <div ref={bottomRef} />
+                </div>
               )}
-            </p>
-          </div>
-        )}
-        {(me?.history ?? []).map((h, r) => (
-          <GuessRow
-            key={r}
-            index={r}
-            seals={h.seals}
-            slots={slots}
-            green={h.green}
-            yellow={h.yellow}
-          />
-        ))}
-        <div ref={bottomRef} />
-      </div>
+            </>
+          )}
+        </div>
+      </StageBoard>
 
       {exhausted && (
         <div className="gamebox gate gate--compact">
-          <p className="gate__title">⏳ Kesempatanmu Habis</p>
-          <p className="hint">Menunggu pemain lain menyelesaikan tebakannya…</p>
+          <div className="gamebox__scroll coop-parchment gate__body">
+            <p className="gate__title">⏳ Kesempatanmu Habis</p>
+            <p className="hint">Menunggu pemain lain menyelesaikan tebakannya…</p>
+          </div>
         </div>
       )}
 
@@ -719,22 +872,31 @@ function OpponentsPanel({
     <div className={`oppsgrid ${single ? 'oppsgrid--single' : ''}`}>
       {opponents.map((opp) => {
         const pct = Math.min(100, (opp.attempts / maxAttempts) * 100);
+        const failed = !opp.solved && opp.attempts >= maxAttempts;
         const status = opp.solved
           ? `✅ (${opp.attempts}/${maxAttempts})`
-          : opp.attempts >= maxAttempts
+          : failed
             ? `❌ (${opp.attempts}/${maxAttempts})`
             : `${opp.attempts}/${maxAttempts}`;
         return (
           <div key={opp.id} className="vshud vshud--bar">
             <div className="vshud__row">
               <span className="vshud__name">
-                {single ? `🐓 Lawan: ${opp.name}` : `🐓 ${opp.name}`}
+                <NinjaChickSvg variant="head" size={18} />
+                <span className="vshud__name-text">
+                  {single ? `Lawan: ${opp.name}` : opp.name}
+                </span>
               </span>
-              <span className={`vshud__status ${opp.solved ? 'vshud__status--ok' : ''}`}>
-                {single && !opp.solved && opp.attempts < maxAttempts ? `${status} tebakan` : status}
+              <span
+                className={`vshud__status ${opp.solved ? 'vshud__status--ok' : failed ? 'vshud__status--fail' : ''}`}
+              >
+                {single && !opp.solved && !failed ? `${status} tebakan` : status}
               </span>
             </div>
-            <div className="meter meter--opp" aria-hidden="true">
+            <div
+              className={`meter meter--opp ${opp.solved ? 'meter--opp-solved' : ''}`}
+              aria-hidden="true"
+            >
               <div className="meter__fill" style={{ width: `${pct}%` }} />
             </div>
           </div>
