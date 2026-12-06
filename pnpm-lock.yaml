@@ -35,6 +35,9 @@ importers:
       express:
         specifier: ^4.22.0
         version: 4.22.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.1
     devDependencies:
       '@types/express':
         specifier: ^4.17.21
@@ -45,9 +48,6 @@ importers:
       colyseus.js:
         specifier: ^0.16.0
         version: 0.16.22
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.1
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -1519,7 +1519,7 @@ packages:
     hasBin: true
 
   uWebSockets.js@https://codeload.github.com/uNetworking/uWebSockets.js/tar.gz/442087c0a01bf146acb7386910739ec81df06700:
-    resolution: {tarball: https://codeload.github.com/uNetworking/uWebSockets.js/tar.gz/442087c0a01bf146acb7386910739ec81df06700}
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/uNetworking/uWebSockets.js/tar.gz/442087c0a01bf146acb7386910739ec81df06700}
     version: 20.49.0
 
   uid-safe@2.1.5:

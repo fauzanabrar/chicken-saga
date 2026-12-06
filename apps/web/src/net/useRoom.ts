@@ -3,7 +3,17 @@ import { Client, type Room } from 'colyseus.js';
 import type { Difficulty } from '@chicken-saga/shared';
 import type { DuelMode } from '../types.js';
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? 'ws://localhost:2567';
+function resolveServerUrl(): string {
+  const configured = import.meta.env.VITE_SERVER_URL?.trim();
+  if (configured) return configured;
+  if (import.meta.env.PROD && typeof window !== 'undefined') {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}`;
+  }
+  return 'ws://localhost:2567';
+}
+
+const SERVER_URL = resolveServerUrl();
 const HTTP_URL = SERVER_URL.replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/+$/, '');
 
 export interface RoomSummary {

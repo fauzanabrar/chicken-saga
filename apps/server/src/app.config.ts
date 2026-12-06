@@ -1,7 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import config from '@colyseus/tools';
 import { matchMaker } from 'colyseus';
-import type { Request, Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { PuzzleRoom } from './rooms/PuzzleRoom.js';
+
+const WEB_DIST_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../web/dist',
+);
 
 interface RoomMeta {
   mode?: string;
@@ -37,6 +45,8 @@ export default config({
     // @colyseus/tools already enables cors({ origin: true, credentials: true }),
     // which is required by colyseus.js (withCredentials = true). Do not override
     // Access-Control-Allow-Origin with '*'.
+    app.set('trust proxy', 1);
+
     app.get('/health', (_req: Request, res: Response) => {
       res.json({ ok: true, game: 'chicken-saga' });
     });
@@ -62,5 +72,22 @@ export default config({
       }
       res.json(formatRoomSummary(r));
     });
+
+    const webIndex = path.join(WEB_DIST_DIR, 'index.html');
+    if (fs.existsSync(webIndex)) {
+      app.use(express.static(WEB_DIST_DIR, { index: 'index.html' }));
+      app.get('*', (req: Request, res: Response, next: NextFunction) => {
+        if (
+          req.path.startsWith('/matchmake') ||
+          req.path.startsWith('/rooms') ||
+          req.path === '/health' ||
+          req.path === '/__healthcheck'
+        ) {
+          next();
+          return;
+        }
+        res.sendFile(webIndex);
+      });
+    }
   },
 });
