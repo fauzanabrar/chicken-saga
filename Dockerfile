@@ -1,5 +1,5 @@
 FROM node:20-bookworm-slim AS pnpm
-RUN npm install -g pnpm@12
+RUN npm install -g pnpm@12.14.0
 
 FROM pnpm AS build
 WORKDIR /app
