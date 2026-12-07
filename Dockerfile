@@ -19,7 +19,7 @@ COPY apps/server apps/server
 ARG VITE_SERVER_URL=
 ENV VITE_SERVER_URL=$VITE_SERVER_URL
 
-RUN pnpm --filter @chicken-saga/shared build && pnpm --filter @chicken-saga/web build
+RUN pnpm -r typecheck && pnpm --filter @chicken-saga/shared build && pnpm --filter @chicken-saga/web build
 
 FROM pnpm AS prod-deps
 WORKDIR /app

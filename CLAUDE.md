@@ -1,21 +1,21 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance when working with this repository.
 
 ## What this is
 
 **Chicken Saga** — a web **Mastermind / Bulls-and-Cows deduction puzzle** ("Segel
 Kekkai"), chicken-themed. Guess the hidden ordered code of seal tokens; feedback is
 🟢 hijau (right seal + slot) and 🟡 kuning (right seal, wrong slot). Single-player
-(Solo) and 2-player multiplayer (Balapan Segel = race the same code; Adu Silang =
-crack each other's code). **Multiplayer is humans-only (no bot).**
+(Solo) and **2–5 player multiplayer** (Balapan Segel = race the same code; Adu Silang =
+ring cross-puzzle where each player invents a code for another player).
+**Multiplayer is humans-only (no bot).**
 
 👉 **Read `DESIGN.md` for the full concept, rules, difficulty presets, status, and
 open items.** That doc + this file are the handoff for a fresh session.
 
-> The whole codebase is now the puzzle — the old dead combat code and the
-> `content-pipeline` package were removed. `packages/shared/src` is just
-> `types.ts` (Difficulty only), `rng.ts`, `tokens.ts`, `puzzle.ts`.
+> `packages/shared/src` holds `types.ts` (Difficulty & room player limits 2–5),
+> `rng.ts`, `tokens.ts`, and `puzzle.ts`.
 
 ## Commands
 
@@ -27,34 +27,50 @@ pnpm dev:server          # Colyseus server only
 pnpm dev:web             # Vite dev server only
 
 pnpm -r typecheck        # typecheck every workspace
+pnpm build               # build shared + web production bundle
 
-# Unit tests (puzzle engine + scoring)
+# Unit tests (puzzle engine, scoring, room player limits)
 pnpm --filter @chicken-saga/shared test
-pnpm --filter @chicken-saga/shared exec vitest run test/puzzle.test.ts   # single file
 
-# Server integration tests (real Colyseus + colyseus.js clients, 2 players)
+# Server integration tests (real Colyseus + colyseus.js clients, 2-5 players)
 pnpm --filter @chicken-saga/server test
 ```
 
-`PORT` (server) and `VITE_SERVER_URL` (web) are env-overridable.
+`PORT` (server) and `VITE_SERVER_URL` (web) are env-overridable. When `apps/web/dist`
+exists, the Colyseus Express server serves the built SPA directly alongside `/health`,
+`/rooms`, and WebSocket matchmaking on a single port (`2567` by default).
 
 ## Architecture — the load-bearing ideas
 
 **The puzzle engine is the single source of truth.** `packages/shared/src/puzzle.ts`
-(+ `tokens.ts`, `rng.ts`) is pure and deterministic: `createPuzzle(difficulty,
+(+ `tokens.ts`, `rng.ts`, `types.ts`) is pure and deterministic: `createPuzzle(difficulty,
 seed)` builds a code, `scoreGuess(code, guess)` returns `{green, yellow}`. Seeded
 RNG (`rng.ts`) makes a code reproducible from one integer — so the same puzzle can
-be handed to both players in a race.
+be handed to all players in a race.
 
 - **Server is authoritative.** `apps/server/src/rooms/PuzzleRoom.ts` holds the
-  hidden code(s) server-side and scores each guess; the code is **never** sent to
-  the guessing client (only revealed at finish). Clients send `guess` / `secret`
-  messages; state syncs via `state/PuzzleSchema.ts`. Matchmaking pairs same
-  `mode` + `difficulty` (`filterBy` in `app.config.ts`). Humans only — a lone
-  player waits for a 2nd human.
-- **Web** (`apps/web`): `Setup` (name + mode + difficulty) → `SoloGame` (client-side,
-  no server) or `MultiGame` (via `net/useRoom.ts` + colyseus.js). Shared board
-  pieces in `components/board.tsx`.
+  hidden code(s) server-side and scores each guess; codes are **never** sent to
+  guessing clients until `phase === 'finished'`. Clients send `update_rules`, `ready`,
+  `start`, `secret`, and `guess` messages; state syncs via `state/PuzzleSchema.ts`
+  (including `rulesVersion` so guests see rule changes without string matching).
+  `app.config.ts` exposes `/health`, `/rooms`, `/rooms/:roomId`, and serves `apps/web/dist`.
+  Unexpected disconnects hold a player's seat for 20s via Colyseus `allowReconnection`
+  (`PlayerState.connected` + `reconnectLeft` countdown), while explicit Leave disconnects immediately.
+- **Web** (`apps/web`):
+  - `App.tsx` wraps screens in `ErrorBoundary`, restores active `sessionStorage` reconnect
+    tokens on tab reload, and lazy-loads `MultiGame` so Solo players don't download `colyseus.js` upfront.
+  - `screens/Setup.tsx` coordinates modular views in `screens/setup/` (`SoloDiffView`,
+    `DuelLobbyView`, `CreateRoomView`, `InviteJoinView`, `GuideView`, `SettingsView`).
+  - `screens/SoloGame.tsx` runs client-side Solo mode.
+  - `screens/MultiGame.tsx` coordinates modular views in `screens/multi/` (`ConnectionGate`,
+    `WaitingLobby`, `CountdownView`, `CrossSetupView`, `OpponentsPanel`, `MultiHud`).
+  - `components/board.tsx` provides shared game chrome & board primitives (`TriesCounter`,
+    `ProgressMeter`, `ResultBanner`, `GuessHistoryStage`, `ActiveGuessRow`, `SealPalette`,
+    `ResultOverlay`, `resolveToken`).
+  - `assets/sprites.tsx` re-exports modular SVG sprites from `assets/sprites/`
+    (`tokens.tsx`, `coop.tsx`, `icons.tsx`, `types.ts`).
+  - `styles.css` imports modular stylesheets under `styles/` (`theme-coop.css`,
+    `animations.css`, `layout.css`, `controls.css`, `setup.css`, `lobby.css`, `game.css`).
 
 **Rules that are deliberate — don't "fix" them:**
 - Hidden code has **distinct** seals for easy/medium/hard; **only `extreme`**
@@ -64,9 +80,9 @@ be handed to both players in a race.
 ## Cross-workspace gotchas
 
 - `@chicken-saga/shared` is consumed **from source** (its `exports` point at
-  `src/index.ts`); no build step in dev. Internal imports use `.js` extensions that
-  resolve to `.ts` — tsx, Vite, and Vitest all handle this. Vite is wired for it via
-  an alias + `optimizeDeps.exclude` + `server.fs.allow` in `apps/web/vite.config.ts`.
+  `src/index.ts`); no build step in dev, and production runs via `tsx src/index.ts`.
+  Vite is wired via an alias + `optimizeDeps.exclude` + `server.fs.allow` in
+  `apps/web/vite.config.ts`.
 - The **server tsconfig** sets `experimentalDecorators: true` and
   `useDefineForClassFields: false` — required for Colyseus's `@type()` schema
   decorators. Keep schema classes in the server; keep `shared` decorator-free.

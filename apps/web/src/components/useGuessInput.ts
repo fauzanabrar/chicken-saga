@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadPrefs, sfx } from '../utils/prefs.js';
 
 interface Options {
@@ -42,7 +42,7 @@ export function useGuessInput({
 }: Options): GuessInputState {
   const [current, setCurrent] = useState<(string | null)[]>(() => Array(slots).fill(null));
   const [cursor, setCursor] = useState(0);
-  const [keyboardEnabled] = useState(() => loadPrefs().keyboard);
+  const keyboardEnabled = loadPrefs().keyboard;
 
   const reset = useCallback(() => {
     setCurrent(Array(slots).fill(null));
@@ -116,54 +116,78 @@ export function useGuessInput({
     reset();
   }, [enabled, rowFull, onSubmit, current, reset]);
 
+  // Keep latest handlers in a ref so window keydown listener is attached once while active.
+  const keyStateRef = useRef({
+    paletteIds,
+    slots,
+    hasAny,
+    rowFull,
+    place,
+    backspace,
+    reset,
+    submit,
+  });
+  keyStateRef.current = {
+    paletteIds,
+    slots,
+    hasAny,
+    rowFull,
+    place,
+    backspace,
+    reset,
+    submit,
+  };
+
   useEffect(() => {
     if (!enabled || !keyboardEnabled) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       const active = document.activeElement;
       if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
 
+      const st = keyStateRef.current;
+
       if (e.key >= '1' && e.key <= '9') {
         const idx = Number(e.key) - 1;
-        if (idx < paletteIds.length) {
+        if (idx < st.paletteIds.length) {
           e.preventDefault();
-          place(paletteIds[idx]);
+          st.place(st.paletteIds[idx]);
         }
         return;
       }
       if (e.key === 'Backspace') {
         e.preventDefault();
-        backspace();
+        st.backspace();
         return;
       }
       if (e.key === 'Escape') {
-        if (hasAny) {
+        if (st.hasAny) {
           e.preventDefault();
           sfx.clear();
-          reset();
+          st.reset();
         }
         return;
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setCursor((c) => (c - 1 + slots) % slots);
+        setCursor((c) => (c - 1 + st.slots) % st.slots);
         return;
       }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setCursor((c) => (c + 1) % slots);
+        setCursor((c) => (c + 1) % st.slots);
         return;
       }
-      if (e.key === 'Enter' && rowFull) {
+      if (e.key === 'Enter' && st.rowFull) {
         if (active instanceof HTMLButtonElement && !active.classList.contains('submit')) return;
         e.preventDefault();
-        submit();
+        st.submit();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled, keyboardEnabled, paletteIds, place, backspace, hasAny, reset, slots, rowFull, submit]);
+  }, [enabled, keyboardEnabled]);
 
   return {
     current,

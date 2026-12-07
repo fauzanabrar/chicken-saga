@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { getToken, type Difficulty, type Token } from '@chicken-saga/shared';
 import {
   EggPipSprite,
+  HourglassIconSvg,
   StrawNestSvg,
   TokenSprite,
   type EggPipKind,
@@ -23,7 +24,23 @@ const SEAL_PX: Record<'sm' | 'md' | 'lg', number> = {
   lg: 38,
 };
 
-function CornerRopeLashing({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
+/** Safe token lookup so an unexpected or unknown seal ID never crashes the UI. */
+export function resolveToken(id: string): Token {
+  return (
+    getToken(id) ?? {
+      id,
+      label: id || 'Segel',
+      emoji: '❓',
+      color: '#cbd5e1',
+    }
+  );
+}
+
+const CornerRopeLashing = memo(function CornerRopeLashing({
+  corner,
+}: {
+  corner: 'tl' | 'tr' | 'bl' | 'br';
+}) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rotation =
     corner === 'tl' ? 0 : corner === 'tr' ? 90 : corner === 'br' ? 180 : 270;
@@ -69,12 +86,12 @@ function CornerRopeLashing({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
       </g>
     </svg>
   );
-}
+});
 
 /**
  * Framed chicken-wire wooden coop board wrapping the parchment stage.
  */
-export function StageBoard({ children }: { children: ReactNode }) {
+export const StageBoard = memo(function StageBoard({ children }: { children: ReactNode }) {
   return (
     <div className="stage-frame">
       <CornerRopeLashing corner="tl" />
@@ -84,9 +101,76 @@ export function StageBoard({ children }: { children: ReactNode }) {
       <div className="stage-wire coop-wire">{children}</div>
     </div>
   );
+});
+
+/** Shared remaining-attempts pill used by Solo and Multiplayer HUDs. */
+export const TriesCounter = memo(function TriesCounter({
+  attemptsLeft,
+  maxAttempts,
+  isLow,
+}: {
+  attemptsLeft: number;
+  maxAttempts: number;
+  isLow: boolean;
+}) {
+  const safeLeft = Math.max(0, attemptsLeft);
+  return (
+    <span
+      className={`hud__tries ${isLow ? 'hud__tries--low' : ''}`}
+      aria-label={`Sisa ${safeLeft} dari ${maxAttempts} percobaan`}
+    >
+      <HourglassIconSvg size={14} className="hud__tries-ico" />
+      <span className="hud__tries-num">
+        <strong>{safeLeft}</strong>/{maxAttempts}
+      </span>
+    </span>
+  );
+});
+
+/** Shared straw progress bar beneath the HUD. */
+export const ProgressMeter = memo(function ProgressMeter({
+  used,
+  max,
+}: {
+  used: number;
+  max: number;
+}) {
+  const pct = max > 0 ? Math.min(100, (used / max) * 100) : 0;
+  return (
+    <div className="meter meter--straw" aria-hidden="true">
+      <div className="meter__fill" style={{ width: `${pct}%` }} />
+    </div>
+  );
+});
+
+/** Shared compact banner shown when the player dismisses the result modal to inspect the board. */
+export function ResultBanner({
+  summary,
+  actionLabel,
+  onShowResult,
+  onAction,
+}: {
+  summary: string;
+  actionLabel: string;
+  onShowResult: () => void;
+  onAction: () => void;
+}) {
+  return (
+    <div className="banner">
+      <span>{summary}</span>
+      <div className="banner__actions">
+        <button type="button" className="ghost" onClick={onShowResult}>
+          Hasil
+        </button>
+        <button type="button" className="submit" onClick={onAction}>
+          <span className="submit__label">{actionLabel}</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
-export function Seal({
+export const Seal = memo(function Seal({
   token,
   size = 'sm',
 }: {
@@ -109,9 +193,9 @@ export function Seal({
       />
     </span>
   );
-}
+});
 
-export function Pips({
+export const Pips = memo(function Pips({
   slots,
   green,
   yellow,
@@ -145,9 +229,9 @@ export function Pips({
       ))}
     </div>
   );
-}
+});
 
-export function GuessRow({
+export const GuessRow = memo(function GuessRow({
   index,
   seals,
   slots,
@@ -182,11 +266,96 @@ export function GuessRow({
       <span className="tablet__num">{index + 1}</span>
       <div className="row__seals">
         {seals.map((id, i) => (
-          <Seal key={i} token={getToken(id)!} size="sm" />
+          <Seal key={i} token={resolveToken(id)} size="sm" />
         ))}
       </div>
       <Pips slots={slots} green={green} yellow={yellow} animate={isLatest} />
     </div>
+  );
+});
+
+export interface GuessHistoryItem {
+  seals: string[];
+  green: number;
+  yellow: number;
+}
+
+/**
+ * Shared parchment stage displaying either the empty prompt or the scrollable guess history
+ * with reactive mascot and auto-scroll to the latest attempt.
+ */
+export function GuessHistoryStage({
+  rows,
+  slots,
+  mascotMood,
+  emptyPrompt,
+  headerTitle,
+  headerCount,
+  showBoard,
+  celebrateBurstKey,
+}: {
+  rows: GuessHistoryItem[];
+  slots: number;
+  mascotMood: MascotMood;
+  emptyPrompt: ReactNode;
+  headerTitle: string;
+  headerCount: string;
+  showBoard: boolean;
+  celebrateBurstKey?: number;
+}) {
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: isReducedMotion() ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+  }, [rows.length]);
+
+  return (
+    <StageBoard>
+      <div className="stage">
+        <div className="stage__paper" aria-hidden="true" />
+        {rows.length === 0 && !showBoard && (
+          <div className="stage__empty">
+            <ChickenMascot mood={mascotMood} size="md" />
+            <p>{emptyPrompt}</p>
+          </div>
+        )}
+        {(rows.length > 0 || showBoard) && (
+          <>
+            <div className="stage__header">
+              <div className="stage__mascot-wrap">
+                <ChickenMascot mood={mascotMood} size="sm" />
+                {celebrateBurstKey !== undefined && celebrateBurstKey > 0 && (
+                  <ParticleBurst burstKey={celebrateBurstKey} variant="feather" count={6} />
+                )}
+              </div>
+              <div className="stage__header-info">
+                <span className="stage__header-title">{headerTitle}</span>
+                <span className="stage__header-count">{headerCount}</span>
+              </div>
+            </div>
+            {rows.length > 0 && (
+              <div className="stage__rows">
+                {rows.map((h, r) => (
+                  <GuessRow
+                    key={r}
+                    index={r}
+                    seals={h.seals}
+                    slots={slots}
+                    green={h.green}
+                    yellow={h.yellow}
+                    isLatest={r === rows.length - 1}
+                  />
+                ))}
+                <div ref={bottomRef} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </StageBoard>
   );
 }
 
@@ -219,7 +388,7 @@ export function ActiveGuessRow({
           <div className="row__seals row__seals--nests">
             {current.map((id, i) => {
               const isFocused = cursor === i;
-              const token = id ? getToken(id) : undefined;
+              const token = id ? resolveToken(id) : undefined;
               return (
                 <button
                   key={i}
@@ -296,7 +465,7 @@ export function ActiveGuessRow({
   );
 }
 
-export function SealPalette({
+export const SealPalette = memo(function SealPalette({
   tokens,
   usedIds,
   onPick,
@@ -378,9 +547,9 @@ export function SealPalette({
       </div>
     </div>
   );
-}
+});
 
-export function Legend() {
+export const Legend = memo(function Legend() {
   return (
     <div className="legend" role="note" aria-label="Keterangan petunjuk telur">
       <span className="legend__item legend__item--green">
@@ -397,9 +566,9 @@ export function Legend() {
       </span>
     </div>
   );
-}
+});
 
-export function SecretAltar({
+export const SecretAltar = memo(function SecretAltar({
   label = 'KODE RAHASIA',
   seals,
 }: {
@@ -412,30 +581,27 @@ export function SecretAltar({
       <span className="resultcard__label">{label}</span>
       <div className="resultcard__nests" data-slots={seals.length}>
         {seals.map((id, i) => {
-          const token = getToken(id);
+          const token = resolveToken(id);
           return (
-            <div key={i} className="resultcard__nest-slot" title={token?.label ?? id}>
+            <div key={i} className="resultcard__nest-slot" title={token.label}>
               <StrawNestSvg className="resultcard__nest-svg" />
-              {token && (
-                <span className="resultcard__nest-token">
-                  <TokenSprite
-                    id={token.id}
-                    emoji={token.emoji}
-                    label={token.label}
-                    className="resultcard__nest-sprite"
-                  />
-                </span>
-              )}
+              <span className="resultcard__nest-token">
+                <TokenSprite
+                  id={token.id}
+                  emoji={token.emoji}
+                  label={token.label}
+                  className="resultcard__nest-sprite"
+                />
+              </span>
             </div>
           );
         })}
       </div>
     </div>
   );
-}
+});
 
 export function ResultOverlay({
-  badge: _badge,
   title,
   subtitle,
   variant = 'win',

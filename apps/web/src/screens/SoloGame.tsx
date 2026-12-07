@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPuzzle, evaluateGuess, getToken } from '@chicken-saga/shared';
+import { createPuzzle, evaluateGuess } from '@chicken-saga/shared';
 import type { Difficulty, GuessRecord, Puzzle } from '@chicken-saga/shared';
-import { HourglassIconSvg, PuzzleIconSvg } from '../assets/sprites.js';
-import { ChickenMascot, type MascotMood } from '../components/ChickenMascot.js';
+import { PuzzleIconSvg } from '../assets/sprites.js';
+import type { MascotMood } from '../components/ChickenMascot.js';
 import {
   ActiveGuessRow,
   DIFF_LABEL,
-  GuessRow,
+  GuessHistoryStage,
   Legend,
+  ProgressMeter,
+  ResultBanner,
   ResultOverlay,
   SealPalette,
-  StageBoard,
+  TriesCounter,
+  resolveToken,
 } from '../components/board.js';
 import { useGuessInput } from '../components/useGuessInput.js';
-import { isReducedMotion, recordMatch, sfx } from '../utils/prefs.js';
+import { recordMatch, sfx } from '../utils/prefs.js';
 
 interface Props {
   difficulty: Difficulty;
@@ -26,13 +29,17 @@ export function SoloGame({ difficulty, onExit }: Props) {
   const [puzzle, setPuzzle] = useState<Puzzle>(() => createPuzzle(difficulty, randomSeed()));
   const [history, setHistory] = useState<GuessRecord[]>([]);
   const [dismissedResult, setDismissedResult] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
   const recordedRef = useRef(false);
 
   const paletteTokens = useMemo(
-    () => puzzle.palette.map((id) => getToken(id)!),
-    [puzzle],
+    () => puzzle.palette.map((id) => resolveToken(id)),
+    [puzzle.palette],
   );
+  const rows = useMemo(
+    () => history.map((h) => ({ seals: h.guess, green: h.feedback.green, yellow: h.feedback.yellow })),
+    [history],
+  );
+
   const slots = puzzle.config.slots;
   const maxAttempts = puzzle.config.maxAttempts;
   const solved = history.some((h) => h.feedback.green === slots);
@@ -73,13 +80,6 @@ export function SoloGame({ difficulty, onExit }: Props) {
             : 'idle';
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: isReducedMotion() ? 'auto' : 'smooth',
-      block: 'nearest',
-    });
-  }, [history.length]);
-
-  useEffect(() => {
     if (!finished || recordedRef.current) return;
     recordedRef.current = true;
     recordMatch(solved, history.length);
@@ -94,6 +94,12 @@ export function SoloGame({ difficulty, onExit }: Props) {
     setDismissedResult(false);
     input.clearAll();
   }
+
+  const headerCount = solved
+    ? `🏆 Terpecahkan dalam ${history.length} tebakan`
+    : finished
+      ? `💀 ${history.length}/${maxAttempts} kesempatan habis`
+      : `Percobaan ${history.length} dari ${maxAttempts}`;
 
   return (
     <div className="game">
@@ -112,88 +118,41 @@ export function SoloGame({ difficulty, onExit }: Props) {
           </span>
         </div>
         <div className="hud__right">
-          <span
-            className={`hud__tries ${attemptsLeft <= 2 && !solved ? 'hud__tries--low' : ''}`}
-            aria-label={`Sisa ${Math.max(0, attemptsLeft)} dari ${maxAttempts} percobaan`}
-          >
-            <HourglassIconSvg size={14} className="hud__tries-ico" />
-            <span className="hud__tries-num">
-              <strong>{Math.max(0, attemptsLeft)}</strong>/{maxAttempts}
-            </span>
-          </span>
+          <TriesCounter
+            attemptsLeft={attemptsLeft}
+            maxAttempts={maxAttempts}
+            isLow={attemptsLeft <= 2 && !solved}
+          />
           <button type="button" className="ghost hud__menu" onClick={onExit}>
             Menu
           </button>
         </div>
       </div>
 
-      <div className="meter meter--straw" aria-hidden="true">
-        <div
-          className="meter__fill"
-          style={{ width: `${Math.min(100, (history.length / maxAttempts) * 100)}%` }}
-        />
-      </div>
+      <ProgressMeter used={history.length} max={maxAttempts} />
 
       {finished && dismissedResult && (
-        <div className="banner">
-          <span>
-            {solved
+        <ResultBanner
+          summary={
+            solved
               ? `🏆 Terpecahkan dalam ${history.length} tebakan!`
-              : '💀 Kesempatan habis.'}
-          </span>
-          <div className="banner__actions">
-            <button type="button" className="ghost" onClick={() => setDismissedResult(false)}>
-              Hasil
-            </button>
-            <button type="button" className="submit" onClick={newGame}>
-              <span className="submit__label">Main Lagi</span>
-            </button>
-          </div>
-        </div>
+              : '💀 Kesempatan habis.'
+          }
+          actionLabel="Main Lagi"
+          onShowResult={() => setDismissedResult(false)}
+          onAction={newGame}
+        />
       )}
 
-      <StageBoard>
-        <div className="stage">
-          <div className="stage__paper" aria-hidden="true" />
-          {history.length === 0 && !finished && (
-            <div className="stage__empty">
-              <ChickenMascot mood={mascotMood} size="md" />
-              <p>Pasang {slots} segel di bawah untuk menguji kombinasi pertamamu.</p>
-            </div>
-          )}
-          {history.length > 0 && (
-            <>
-              <div className="stage__header">
-                <ChickenMascot mood={mascotMood} size="sm" />
-                <div className="stage__header-info">
-                  <span className="stage__header-title">GULUNGAN TEBAKAN</span>
-                  <span className="stage__header-count">
-                    {solved
-                      ? `🏆 Terpecahkan dalam ${history.length} tebakan`
-                      : finished
-                        ? `💀 ${history.length}/${maxAttempts} kesempatan habis`
-                        : `Percobaan ${history.length} dari ${maxAttempts}`}
-                  </span>
-                </div>
-              </div>
-              <div className="stage__rows">
-                {history.map((h, r) => (
-                  <GuessRow
-                    key={r}
-                    index={r}
-                    seals={h.guess}
-                    slots={slots}
-                    green={h.feedback.green}
-                    yellow={h.feedback.yellow}
-                    isLatest={r === history.length - 1}
-                  />
-                ))}
-                <div ref={bottomRef} />
-              </div>
-            </>
-          )}
-        </div>
-      </StageBoard>
+      <GuessHistoryStage
+        rows={rows}
+        slots={slots}
+        mascotMood={mascotMood}
+        emptyPrompt={`Pasang ${slots} segel di bawah untuk menguji kombinasi pertamamu.`}
+        headerTitle="GULUNGAN TEBAKAN"
+        headerCount={headerCount}
+        showBoard={false}
+      />
 
       {!finished && (
         <div className="dock">

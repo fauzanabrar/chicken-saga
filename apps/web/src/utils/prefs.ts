@@ -23,6 +23,9 @@ const KEYS = {
   stats: 'chicken-saga:stats',
 } as const;
 
+let prefsCache: Prefs | null = null;
+let reducedMotionQuery: MediaQueryList | null = null;
+
 function readBool(key: string, fallback: boolean): boolean {
   try {
     const v = localStorage.getItem(key);
@@ -46,12 +49,15 @@ export function applyReducedMotion(enabled = loadPrefs().reducedMotion): void {
 export function isReducedMotion(): boolean {
   if (loadPrefs().reducedMotion) return true;
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+    return reducedMotionQuery.matches;
   }
   return false;
 }
 
 export function loadPrefs(): Prefs {
+  if (prefsCache) return prefsCache;
+
   let name = '';
   let lastDifficulty: Difficulty = 'easy';
   try {
@@ -61,18 +67,21 @@ export function loadPrefs(): Prefs {
   } catch {
     // Ignore storage access errors.
   }
-  return {
+
+  prefsCache = {
     name,
     sound: readBool(KEYS.sound, true),
     keyboard: readBool(KEYS.keyboard, true),
     reducedMotion: readBool(KEYS.reducedMotion, false),
     lastDifficulty,
   };
+  return prefsCache;
 }
 
 export function saveName(name: string): void {
+  const clean = name.trim();
+  if (prefsCache) prefsCache = { ...prefsCache, name: clean };
   try {
-    const clean = name.trim();
     if (clean) localStorage.setItem(KEYS.name, clean);
     else localStorage.removeItem(KEYS.name);
   } catch {
@@ -81,6 +90,7 @@ export function saveName(name: string): void {
 }
 
 export function saveSound(enabled: boolean): void {
+  if (prefsCache) prefsCache = { ...prefsCache, sound: enabled };
   try {
     localStorage.setItem(KEYS.sound, enabled ? '1' : '0');
   } catch {
@@ -89,6 +99,7 @@ export function saveSound(enabled: boolean): void {
 }
 
 export function saveKeyboard(enabled: boolean): void {
+  if (prefsCache) prefsCache = { ...prefsCache, keyboard: enabled };
   try {
     localStorage.setItem(KEYS.keyboard, enabled ? '1' : '0');
   } catch {
@@ -97,6 +108,7 @@ export function saveKeyboard(enabled: boolean): void {
 }
 
 export function saveReducedMotion(enabled: boolean): void {
+  if (prefsCache) prefsCache = { ...prefsCache, reducedMotion: enabled };
   try {
     localStorage.setItem(KEYS.reducedMotion, enabled ? '1' : '0');
   } catch {
@@ -106,6 +118,7 @@ export function saveReducedMotion(enabled: boolean): void {
 }
 
 export function saveLastDifficulty(diff: Difficulty): void {
+  if (prefsCache) prefsCache = { ...prefsCache, lastDifficulty: diff };
   try {
     localStorage.setItem(KEYS.diff, diff);
   } catch {
@@ -148,12 +161,102 @@ export function recordMatch(won: boolean, attempts?: number): void {
 }
 
 export function resetAllLocalData(): void {
+  prefsCache = null;
   try {
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
   } catch {
     // Ignore storage errors.
   }
   applyReducedMotion(false);
+}
+
+const RECONNECT_KEY = 'chicken-saga:reconnect';
+
+export interface ReconnectSession {
+  token: string;
+  roomId: string;
+  name: string;
+  mode: 'race' | 'cross';
+  difficulty: Difficulty;
+}
+
+export function saveReconnectSession(session: ReconnectSession): void {
+  try {
+    sessionStorage.setItem(RECONNECT_KEY, JSON.stringify(session));
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions).
+  }
+}
+
+export function loadReconnectSession(): ReconnectSession | null {
+  try {
+    const raw = sessionStorage.getItem(RECONNECT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ReconnectSession>;
+    if (
+      typeof parsed.token !== 'string' ||
+      !parsed.token ||
+      typeof parsed.roomId !== 'string' ||
+      !parsed.roomId
+    ) {
+      return null;
+    }
+    return {
+      token: parsed.token,
+      roomId: parsed.roomId,
+      name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name : 'Ayam',
+      mode: parsed.mode === 'cross' ? 'cross' : 'race',
+      difficulty: DIFFICULTIES.includes(parsed.difficulty as Difficulty)
+        ? (parsed.difficulty as Difficulty)
+        : 'medium',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearReconnectSession(): void {
+  try {
+    sessionStorage.removeItem(RECONNECT_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+/** Clear cached preferences (useful in tests when localStorage is mutated directly). */
+export function resetPrefsCacheForTest(): void {
+  prefsCache = null;
+}
+
+/**
+ * Copy text to clipboard with a textarea fallback for non-HTTPS origins (e.g. local LAN testing).
+ */
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (!text || typeof window === 'undefined') return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand fallback.
+  }
+
+  if (typeof document === 'undefined') return false;
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 // Lightweight Web Audio sound effects (no external audio assets needed).

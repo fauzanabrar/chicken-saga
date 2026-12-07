@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { NinjaChickSvg } from '../assets/sprites.js';
 
 export { NinjaChickSvg };
@@ -54,7 +54,7 @@ const FEATHERS: FeatherSpec[] = [
 /**
  * Straw tufts framing the left/right edges of the hanging wooden sign.
  */
-export function StrawTuftSvg({ side }: { side: 'left' | 'right' }) {
+export const StrawTuftSvg = memo(function StrawTuftSvg({ side }: { side: 'left' | 'right' }) {
   return (
     <svg
       viewBox="0 0 42 64"
@@ -81,7 +81,7 @@ export function StrawTuftSvg({ side }: { side: 'left' | 'right' }) {
       />
     </svg>
   );
-}
+});
 
 function FeatherSvg({ width, flip }: { width: number; flip?: boolean }) {
   return (
@@ -350,7 +350,7 @@ function RightCoopProps() {
   );
 }
 
-export function CoopStage() {
+export const CoopStage = memo(function CoopStage() {
   return (
     <div className="coop-stage" aria-hidden="true">
       {/* Vertical warm wooden plank walls + roof rafters + floor */}
@@ -396,4 +396,4 @@ export function CoopStage() {
       </div>
     </div>
   );
-}
+});

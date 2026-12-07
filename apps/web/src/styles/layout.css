@@ -1,0 +1,536 @@
+/* ==========================================================================
+   Base Reset, Mobile-First App Shell, Coop Background Stage & Hanging Crest
+   ========================================================================== */
+
+:root {
+  font-family: var(--font-ui);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--coop-ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+  background-color: var(--coop-wood-dark);
+  overflow-x: hidden;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--coop-straw);
+  outline-offset: 2px;
+}
+
+/* Mobile-first game frame (18px outer padding around 390px card) */
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 426px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 640px) {
+  .app {
+    padding: 18px;
+  }
+}
+
+/* ---------- Fixed Chicken Coop Background Stage ---------- */
+.coop-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  background-color: var(--coop-wood-dark);
+}
+
+.coop-stage__wall {
+  position: absolute;
+  inset: 0;
+  background-color: var(--coop-wood-plank);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(58, 33, 19, 0.72) 0px,
+      rgba(58, 33, 19, 0.72) 3px,
+      rgba(154, 92, 46, 0.22) 3px,
+      rgba(154, 92, 46, 0.22) 6px,
+      rgba(110, 62, 31, 0.14) 6px,
+      rgba(110, 62, 31, 0.14) 36px,
+      rgba(90, 48, 22, 0.2) 36px,
+      rgba(90, 48, 22, 0.2) 72px,
+      rgba(58, 33, 19, 0.72) 72px,
+      rgba(58, 33, 19, 0.72) 75px,
+      rgba(138, 82, 40, 0.15) 75px,
+      rgba(138, 82, 40, 0.15) 136px
+    ),
+    linear-gradient(180deg, #422413 0%, #63371b 24%, #744222 54%, #593118 82%, #381f11 100%);
+}
+
+.coop-stage__rafters {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 150px;
+}
+
+.coop-rafter {
+  position: absolute;
+  top: -18px;
+  width: 240px;
+  height: 36px;
+  background: linear-gradient(180deg, #5d341b 0%, var(--coop-wood-dark) 65%, #241208 100%);
+  border: 2px solid #221108;
+  box-shadow: 0 6px 14px rgba(16, 7, 3, 0.55);
+}
+
+.coop-rafter--left {
+  left: -38px;
+  transform: rotate(-22deg);
+  transform-origin: top left;
+}
+
+.coop-rafter--right {
+  right: -38px;
+  transform: rotate(22deg);
+  transform-origin: top right;
+}
+
+.coop-stage__topbeam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: linear-gradient(180deg, #2b170c 0%, #4d2a16 65%, #231107 100%);
+  border-bottom: 2px solid rgba(18, 8, 3, 0.85);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.coop-stage__floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 78px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(34, 17, 8, 0.45) 0px,
+      rgba(34, 17, 8, 0.45) 2px,
+      transparent 2px,
+      transparent 96px
+    ),
+    linear-gradient(180deg, #56311a 0%, #442512 45%, #2c170b 100%);
+  border-top: 3px solid #2b160b;
+  box-shadow: inset 0 6px 14px rgba(18, 9, 4, 0.45);
+}
+
+.coop-stage__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, transparent 45%, rgba(26, 12, 5, 0.62) 100%),
+    radial-gradient(circle at 0% 0%, rgba(20, 9, 4, 0.65), transparent 36%),
+    radial-gradient(circle at 100% 0%, rgba(20, 9, 4, 0.65), transparent 36%),
+    radial-gradient(circle at 0% 100%, rgba(16, 7, 3, 0.72), transparent 42%),
+    radial-gradient(circle at 100% 100%, rgba(16, 7, 3, 0.72), transparent 42%);
+}
+
+.coop-window {
+  position: absolute;
+  top: clamp(74px, 12vh, 130px);
+  width: 58px;
+  height: 128px;
+  padding: 6px;
+  background: linear-gradient(180deg, #62361b 0%, #3d2111 100%);
+  border: 2px solid #241107;
+  box-shadow:
+    0 8px 20px rgba(18, 8, 3, 0.55),
+    0 0 38px rgba(255, 224, 140, 0.32);
+}
+
+.coop-window--left {
+  left: -8px;
+  border-radius: 4px 10px 10px 4px;
+  transform: perspective(260px) rotateY(16deg);
+}
+
+.coop-window--right {
+  right: -8px;
+  border-radius: 10px 4px 4px 10px;
+  transform: perspective(260px) rotateY(-16deg);
+}
+
+.coop-window__pane {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fffbe2 0%, #ffe699 55%, #f4c553 100%);
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.9);
+}
+
+.coop-window__bar {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 48%;
+  height: 7px;
+  background: #4e2b16;
+  border-top: 1px solid #8a532d;
+  border-bottom: 1px solid #241107;
+}
+
+.coop-sunbeam {
+  position: absolute;
+  top: clamp(66px, 10vh, 118px);
+  width: 46vw;
+  max-width: 520px;
+  height: 440px;
+  filter: blur(2px);
+  animation: sunbeamPulse 7.5s ease-in-out infinite;
+}
+
+.coop-sunbeam--left {
+  left: -10px;
+  transform-origin: top left;
+  clip-path: polygon(0 6%, 10% 0, 100% 78%, 52% 100%);
+  background: linear-gradient(
+    130deg,
+    rgba(255, 244, 198, 0.34) 0%,
+    rgba(255, 226, 146, 0.16) 42%,
+    rgba(255, 214, 120, 0) 88%
+  );
+}
+
+.coop-sunbeam--right {
+  right: -10px;
+  transform-origin: top right;
+  clip-path: polygon(90% 0, 100% 6%, 48% 100%, 0 78%);
+  background: linear-gradient(
+    230deg,
+    rgba(255, 244, 198, 0.34) 0%,
+    rgba(255, 226, 146, 0.16) 42%,
+    rgba(255, 214, 120, 0) 88%
+  );
+  animation-delay: -3.6s;
+}
+
+.coop-feathers {
+  position: absolute;
+  inset: 0;
+}
+
+.coop-feather {
+  position: absolute;
+  animation: featherFloat linear infinite;
+  filter: drop-shadow(0 2px 4px rgba(34, 17, 8, 0.35));
+}
+
+.coop-props {
+  position: absolute;
+  bottom: 0;
+  width: clamp(150px, calc(50vw - 216px), 290px);
+  height: clamp(270px, 52vh, 420px);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.coop-props--left {
+  left: 0;
+}
+
+.coop-props--right {
+  right: 0;
+}
+
+.coop-prop-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.coop-prop-chick {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: chickBob 3.4s ease-in-out infinite;
+}
+
+.coop-prop-chick--alt {
+  animation-duration: 4.1s;
+  animation-delay: -1.7s;
+}
+
+@media (max-width: 759px) {
+  .coop-window {
+    width: 34px;
+    height: 92px;
+    top: 76px;
+    opacity: 0.72;
+  }
+
+  .coop-sunbeam {
+    width: 68vw;
+    height: 290px;
+    opacity: 0.55;
+  }
+
+  .coop-props {
+    width: 126px;
+    height: 210px;
+    opacity: 0.42;
+  }
+
+  .coop-props--left {
+    transform: translate3d(-44%, 22%, 0) scale(0.76);
+    transform-origin: bottom left;
+  }
+
+  .coop-props--right {
+    transform: translate3d(44%, 22%, 0) scale(0.76);
+    transform-origin: bottom right;
+  }
+}
+
+@media (max-width: 480px) {
+  .coop-props {
+    opacity: 0.26;
+  }
+
+  .coop-props--left {
+    transform: translate3d(-58%, 28%, 0) scale(0.62);
+  }
+
+  .coop-props--right {
+    transform: translate3d(58%, 28%, 0) scale(0.62);
+  }
+}
+
+/* ---------- Hanging Wooden Sign Crest Header ---------- */
+.crest {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2px;
+  margin-bottom: 14px;
+  user-select: none;
+}
+
+.crest__ropes {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 22px);
+  height: 28px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.crest__rope {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 100%;
+  border-radius: 4px;
+  border: 1.5px solid var(--coop-wood-dark);
+}
+
+.crest__rope--left {
+  left: 36.5px;
+}
+
+.crest__rope--right {
+  right: 36.5px;
+}
+
+.crest__plaque-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 388px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% -18px;
+  animation: signSway 6.8s ease-in-out infinite;
+}
+
+.crest__straw {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 54px;
+  transform: translateY(-56%);
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(24, 11, 4, 0.55));
+}
+
+.crest__straw--left {
+  left: -4px;
+}
+
+.crest__straw--right {
+  right: -4px;
+}
+
+.crest__board {
+  position: relative;
+  z-index: 2;
+  width: calc(100% - 22px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 14px 11px 10px;
+  border-radius: 16px;
+  border: 2.5px solid var(--coop-wood-dark);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 178, 0.34),
+    inset 0 -4px 0 rgba(34, 17, 8, 0.55),
+    0 8px 18px rgba(16, 7, 3, 0.6);
+}
+
+.crest__knot {
+  position: absolute;
+  top: -5px;
+  width: 14px;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--coop-rope-light), var(--coop-rope-dark));
+  border: 1.5px solid var(--coop-wood-dark);
+  box-shadow: 0 2px 3px rgba(18, 8, 3, 0.5);
+}
+
+.crest__knot--left {
+  left: 34px;
+}
+
+.crest__knot--right {
+  right: 34px;
+}
+
+.crest__badge {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin-left: -16px;
+  padding: 5px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--coop-wood-dark);
+}
+
+.crest__badge-well {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #6b3d20 0%, #3a2113 78%, #221108 100%);
+  border: 1.5px solid #2b160b;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.crest__chick-svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.crest__titles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.crest__title {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5.5vw, 27px);
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.crest__title-stroke {
+  display: block;
+  color: var(--coop-ink);
+  -webkit-text-stroke: 5.5px var(--coop-ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #231107,
+    0 5px 10px rgba(18, 8, 3, 0.55);
+}
+
+.crest__title-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    #fff078 0%,
+    #f4c553 26%,
+    #f97316 47%,
+    #7dd3fc 60%,
+    #38bdf8 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.crest__sub-ribbon {
+  position: relative;
+  z-index: 1;
+  margin-top: -5px;
+  padding: 5px 22px 4px;
+  border-radius: 0 0 10px 10px;
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    97% 52%,
+    100% 92%,
+    84% 96%,
+    78% 84%,
+    71% 96%,
+    28% 97%,
+    21% 86%,
+    15% 96%,
+    0% 90%,
+    3% 50%
+  );
+  filter: drop-shadow(0 3px 5px rgba(18, 8, 3, 0.48));
+}
+
+.crest__sub {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--coop-ink);
+  white-space: nowrap;
+}

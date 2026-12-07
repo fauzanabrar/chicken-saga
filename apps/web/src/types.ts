@@ -8,11 +8,12 @@ export type GameSession =
   | { kind: 'solo'; difficulty: Difficulty }
   | {
       kind: 'duel';
-      action: 'create' | 'join';
+      action: 'create' | 'join' | 'reconnect';
       name: string;
       mode: DuelMode;
       difficulty: Difficulty;
       maxPlayers?: number;
       roomId?: string;
       password?: string;
+      reconnectionToken?: string;
     };

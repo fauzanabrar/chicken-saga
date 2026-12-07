@@ -1,12 +1,60 @@
-import { useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
+import { ChickenMascot } from './components/ChickenMascot.js';
 import { CoopStage, NinjaChickSvg, StrawTuftSvg } from './components/CoopStage.js';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { Setup } from './screens/Setup.js';
 import { SoloGame } from './screens/SoloGame.js';
-import { MultiGame } from './screens/MultiGame.js';
 import type { GameSession } from './types.js';
+import { clearReconnectSession, loadReconnectSession } from './utils/prefs.js';
+
+// Lazy-load multiplayer screen so Solo players don't download colyseus.js upfront.
+const MultiGame = lazy(() =>
+  import('./screens/MultiGame.js').then((m) => ({ default: m.MultiGame })),
+);
+
+function getInitialSession(): GameSession | null {
+  try {
+    const hasInvite = Boolean(new URLSearchParams(window.location.search).get('room')?.trim());
+    if (hasInvite) {
+      clearReconnectSession();
+      return null;
+    }
+  } catch {
+    // Ignore URL parsing issues.
+  }
+
+  const saved = loadReconnectSession();
+  if (!saved) return null;
+
+  return {
+    kind: 'duel',
+    action: 'reconnect',
+    name: saved.name,
+    mode: saved.mode,
+    difficulty: saved.difficulty,
+    roomId: saved.roomId,
+    reconnectionToken: saved.token,
+  };
+}
+
+function DuelLoadingFallback() {
+  return (
+    <div className="gamebox gate">
+      <div className="gamebox__scroll coop-parchment gate__body">
+        <ChickenMascot mood="thinking" size="md" />
+        <p className="gate__title">Memuat Arena Duel…</p>
+      </div>
+    </div>
+  );
+}
 
 export function App() {
-  const [session, setSession] = useState<GameSession | null>(null);
+  const [session, setSession] = useState<GameSession | null>(getInitialSession);
+
+  const handleExit = useCallback(() => {
+    clearReconnectSession();
+    setSession(null);
+  }, []);
 
   return (
     <>
@@ -48,19 +96,17 @@ export function App() {
           </div>
         </header>
 
-        {!session ? (
-          <Setup onStart={setSession} />
-        ) : session.kind === 'solo' ? (
-          <SoloGame
-            difficulty={session.difficulty}
-            onExit={() => setSession(null)}
-          />
-        ) : (
-          <MultiGame
-            session={session}
-            onExit={() => setSession(null)}
-          />
-        )}
+        <ErrorBoundary onReset={handleExit}>
+          {!session ? (
+            <Setup onStart={setSession} />
+          ) : session.kind === 'solo' ? (
+            <SoloGame difficulty={session.difficulty} onExit={handleExit} />
+          ) : (
+            <Suspense fallback={<DuelLoadingFallback />}>
+              <MultiGame session={session} onExit={handleExit} />
+            </Suspense>
+          )}
+        </ErrorBoundary>
       </div>
     </>
   );

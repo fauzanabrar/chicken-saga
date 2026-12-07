@@ -17,6 +17,10 @@ export class PlayerState extends Schema {
   @type('uint8') seat = 0;
   /** Ready status in waiting lobby; reused in cross setup for secret lock status. */
   @type('boolean') ready = false;
+  /** False while temporarily disconnected and waiting inside the reconnect grace window. */
+  @type('boolean') connected = true;
+  /** Remaining seconds for this player to reconnect (0 when connected). */
+  @type('uint8') reconnectLeft = 0;
   @type('boolean') solved = false;
   @type('uint16') attempts = 0;
   /** Cross mode: paired player's name (setup recipient or secret owner). */
@@ -37,6 +41,8 @@ export class PuzzleState extends Schema {
   @type('uint8') maxAttempts = 10;
   @type('uint8') countdown = 0;
   @type('boolean') hasPassword = false;
+  /** Incremented whenever the host changes room rules while >= 2 players are present. */
+  @type('uint16') rulesVersion = 0;
   @type(['string']) palette = new ArraySchema<string>();
   @type({ map: PlayerState }) players = new MapSchema<PlayerState>();
   /** session id of the winner, or 'draw', or '' while unresolved. */

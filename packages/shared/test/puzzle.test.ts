@@ -6,6 +6,8 @@ import {
   isSolved,
   validateGuess,
   validateSecret,
+  clampRoomPlayers,
+  getToken,
   DIFFICULTY_PRESETS,
   type Puzzle,
 } from '../src/index.js';
@@ -100,5 +102,21 @@ describe('validation', () => {
   it('allows repeated seals in guesses even when hidden code disallows duplicates', () => {
     const p = createPuzzle('easy', 1);
     expect(validateGuess(p, [p.palette[0], p.palette[0], p.palette[0]])).toBeNull();
+  });
+});
+
+describe('room player limits & tokens', () => {
+  it('clampRoomPlayers clamps numbers between 2 and 5 and falls back on non-numbers', () => {
+    expect(clampRoomPlayers(1, 5)).toBe(2);
+    expect(clampRoomPlayers(9, 2)).toBe(5);
+    expect(clampRoomPlayers(3.9, 5)).toBe(3);
+    expect(clampRoomPlayers(null, 5)).toBe(5);
+    expect(clampRoomPlayers('', 4)).toBe(4);
+    expect(clampRoomPlayers(Number.NaN, 4)).toBe(4);
+  });
+
+  it('getToken resolves known seal IDs and returns undefined for unknown IDs', () => {
+    expect(getToken('telur')?.label).toBe('Telur');
+    expect(getToken('unknown-seal')).toBeUndefined();
   });
 });

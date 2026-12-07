@@ -1,4 +1,4 @@
-import { Room, ServerError, type Client, type Delayed } from 'colyseus';
+import { Room, ServerError, type Client, type Deferred, type Delayed } from 'colyseus';
 import {
   createPuzzle,
   puzzleFromCode,
@@ -18,6 +18,8 @@ import { PuzzleState, PlayerState, GuessEntry } from '../state/PuzzleSchema.js';
 
 type Mode = 'race' | 'cross';
 
+const DEFAULT_RECONNECT_SECONDS = 20;
+
 interface JoinOptions {
   name?: string;
   mode?: Mode;
@@ -26,6 +28,7 @@ interface JoinOptions {
   seed?: number;
   password?: string;
   countdownMs?: number;
+  reconnectSeconds?: number;
 }
 
 /**
@@ -48,11 +51,15 @@ export class PuzzleRoom extends Room<PuzzleState> {
   private hostName = 'Ayam';
   private countdownMs = 900;
   private countdownTimer: Delayed | null = null;
+  private reconnectSeconds = DEFAULT_RECONNECT_SECONDS;
   private started = false;
+  private disposing = false;
 
   // Server-only secrets keyed by sessionId (never synced until finish).
   private createdSecretBySession = new Map<string, string[]>();
   private targetBySession = new Map<string, string[]>();
+  private pendingReconnections = new Map<string, Deferred<Client>>();
+  private reconnectTimers = new Map<string, Delayed>();
 
   override async onCreate(options: JoinOptions): Promise<void> {
     this.mode = options?.mode === 'cross' ? 'cross' : 'race';
@@ -74,6 +81,12 @@ export class PuzzleRoom extends Room<PuzzleState> {
       options.countdownMs >= 0
         ? options.countdownMs
         : 900;
+    this.reconnectSeconds =
+      typeof options?.reconnectSeconds === 'number' &&
+      Number.isFinite(options.reconnectSeconds) &&
+      options.reconnectSeconds >= 0
+        ? Math.min(120, options.reconnectSeconds)
+        : DEFAULT_RECONNECT_SECONDS;
     this.maxClients = this.maxPlayers;
 
     this.state = new PuzzleState();
@@ -96,10 +109,24 @@ export class PuzzleRoom extends Room<PuzzleState> {
   }
 
   override onDispose(): void {
+    this.disposing = true;
     this.clearCountdown();
+    for (const sessionId of Array.from(this.pendingReconnections.keys())) {
+      this.pendingReconnections.get(sessionId)?.reject(false);
+      this.clearReconnectState(sessionId);
+    }
+    for (const sessionId of Array.from(this.reconnectTimers.keys())) {
+      this.clearReconnectState(sessionId);
+    }
   }
 
   override onAuth(_client: Client, options: JoinOptions): boolean {
+    if (this.started) {
+      throw new ServerError(409, 'Pertandingan sudah dimulai.');
+    }
+    if (this.state.players.size >= this.maxPlayers) {
+      throw new ServerError(409, 'Room sudah penuh.');
+    }
     if (this.password) {
       const supplied = typeof options?.password === 'string' ? options.password.trim() : '';
       if (supplied !== this.password) {
@@ -110,7 +137,12 @@ export class PuzzleRoom extends Room<PuzzleState> {
   }
 
   override onJoin(client: Client, options: JoinOptions): void {
-    if (this.started || this.state.players.size >= this.maxPlayers) return;
+    // Defense-in-depth if two clients clear onAuth concurrently right before lock completes.
+    if (this.started || this.state.players.size >= this.maxPlayers) {
+      client.error(409, this.started ? 'Pertandingan sudah dimulai.' : 'Room sudah penuh.');
+      client.leave(4009);
+      return;
+    }
 
     const rawName = typeof options?.name === 'string' ? options.name.trim() : '';
     const p = new PlayerState();
@@ -135,15 +167,89 @@ export class PuzzleRoom extends Room<PuzzleState> {
     this.syncLock();
   }
 
-  override onLeave(client: Client): void {
-    if (!this.state.players.has(client.sessionId)) return;
-    const wasHost = client.sessionId === this.state.hostId;
-    this.state.players.delete(client.sessionId);
+  override async onLeave(client: Client, consented?: boolean): Promise<void> {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+
+    const canWaitReconnect =
+      !consented &&
+      !this.disposing &&
+      this.reconnectSeconds > 0 &&
+      !this.state.winner;
+
+    if (canWaitReconnect) {
+      player.connected = false;
+      player.reconnectLeft = Math.max(1, Math.ceil(this.reconnectSeconds));
+      this.startReconnectCountdown(client.sessionId);
+      this.refreshWaitingMessage();
+
+      const reconnection = this.allowReconnection(client, this.reconnectSeconds);
+      this.pendingReconnections.set(client.sessionId, reconnection);
+
+      try {
+        await reconnection;
+        this.clearReconnectState(client.sessionId);
+        const restored = this.state.players.get(client.sessionId);
+        if (restored) {
+          restored.connected = true;
+          restored.reconnectLeft = 0;
+        }
+        this.refreshWaitingMessage();
+        return;
+      } catch {
+        this.clearReconnectState(client.sessionId);
+        if (this.disposing || !this.state.players.has(client.sessionId)) return;
+        this.finalizeLeave(client.sessionId, 'Lawan gagal menyambung kembali.');
+        return;
+      }
+    }
+
+    this.finalizeLeave(client.sessionId, 'Lawan keluar.');
+  }
+
+  private startReconnectCountdown(sessionId: string): void {
+    this.clearReconnectTimer(sessionId);
+    const timer = this.clock.setInterval(() => {
+      const p = this.state.players.get(sessionId);
+      if (!p || p.connected) {
+        this.clearReconnectTimer(sessionId);
+        return;
+      }
+      if (p.reconnectLeft > 1) {
+        p.reconnectLeft--;
+      } else {
+        p.reconnectLeft = 0;
+      }
+      this.refreshWaitingMessage();
+    }, 1000);
+    this.reconnectTimers.set(sessionId, timer);
+  }
+
+  private clearReconnectTimer(sessionId: string): void {
+    const timer = this.reconnectTimers.get(sessionId);
+    if (timer) {
+      timer.clear();
+      this.reconnectTimers.delete(sessionId);
+    }
+  }
+
+  private clearReconnectState(sessionId: string): void {
+    this.clearReconnectTimer(sessionId);
+    this.pendingReconnections.delete(sessionId);
+  }
+
+  private finalizeLeave(sessionId: string, leaveReason: string): void {
+    if (!this.state.players.has(sessionId)) return;
+    if (this.started && this.state.winner) return;
+    const wasHost = sessionId === this.state.hostId;
+    this.state.players.delete(sessionId);
+    this.createdSecretBySession.delete(sessionId);
 
     if (!this.started) {
       let notice: string | undefined;
       if (wasHost) {
-        const nextHost = this.orderedPlayers()[0];
+        const players = this.orderedPlayers();
+        const nextHost = players.find((p) => p.connected) ?? players[0];
         if (nextHost) {
           this.state.hostId = nextHost.id;
           nextHost.ready = true;
@@ -164,7 +270,7 @@ export class PuzzleRoom extends Room<PuzzleState> {
     const remaining = this.orderedPlayers();
     if (remaining.length <= 1) {
       this.clearCountdown();
-      this.finish(remaining[0]?.id ?? 'draw', 'Lawan keluar.');
+      this.finish(remaining[0]?.id ?? 'draw', leaveReason);
       return;
     }
 
@@ -196,7 +302,7 @@ export class PuzzleRoom extends Room<PuzzleState> {
     if (this.state.players.size < MIN_ROOM_PLAYERS) return false;
     let ready = true;
     this.state.players.forEach((p) => {
-      if (p.id !== this.state.hostId && !p.ready) ready = false;
+      if (p.id !== this.state.hostId && (!p.ready || !p.connected)) ready = false;
     });
     return ready;
   }
@@ -205,6 +311,11 @@ export class PuzzleRoom extends Room<PuzzleState> {
     if (this.state.phase !== 'waiting') return;
     if (override) {
       this.state.message = override;
+      return;
+    }
+    const reconnecting = this.orderedPlayers().find((p) => !p.connected);
+    if (reconnecting) {
+      this.state.message = `Menunggu ${reconnecting.name} menyambung kembali (${reconnecting.reconnectLeft}d)…`;
       return;
     }
     if (this.state.players.size < MIN_ROOM_PLAYERS) {
@@ -245,9 +356,15 @@ export class PuzzleRoom extends Room<PuzzleState> {
     const nextDiff: Difficulty = DIFFICULTIES.includes(raw.difficulty as Difficulty)
       ? (raw.difficulty as Difficulty)
       : this.difficulty;
+    const parsedMax =
+      typeof raw.maxPlayers === 'number'
+        ? raw.maxPlayers
+        : typeof raw.maxPlayers === 'string' && raw.maxPlayers.trim() !== ''
+          ? Number(raw.maxPlayers)
+          : undefined;
     const nextMax =
-      raw.maxPlayers !== undefined
-        ? clampRoomPlayers(Number(raw.maxPlayers), this.maxPlayers)
+      parsedMax !== undefined
+        ? clampRoomPlayers(parsedMax, this.maxPlayers)
         : this.maxPlayers;
 
     if (nextMax < this.state.players.size) {
@@ -286,10 +403,13 @@ export class PuzzleRoom extends Room<PuzzleState> {
     });
 
     this.syncLock();
-    const notice =
-      this.state.players.size >= MIN_ROOM_PLAYERS
-        ? `${this.hostName} mengubah aturan room — silakan cek & klik Ready!`
-        : undefined;
+    const hasGuests = this.state.players.size >= MIN_ROOM_PLAYERS;
+    if (hasGuests) {
+      this.state.rulesVersion++;
+    }
+    const notice = hasGuests
+      ? `${this.hostName} mengubah aturan room — silakan cek & klik Ready!`
+      : undefined;
     this.refreshWaitingMessage(notice);
     void this.syncMetadata();
   }
@@ -481,6 +601,7 @@ export class PuzzleRoom extends Room<PuzzleState> {
     this.state.winner = winnerSession;
     this.state.phase = 'finished';
     this.state.message = message;
+    this.createdSecretBySession.clear();
     this.state.players.forEach((p) => {
       const target = this.targetBySession.get(p.id);
       if (target) {

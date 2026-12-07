@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'nervous' | 'win' | 'lose';
 export type MascotSize = 'sm' | 'md' | 'lg';
@@ -75,7 +75,7 @@ function FourPointStar({
  * Reactive round ninja chicken mascot sitting inside a golden straw nest cradling a glowing egg.
  * Adapts facial expression, aura, particles, and CSS animations to the current game `mood`.
  */
-export function ChickenMascot({
+export const ChickenMascot = memo(function ChickenMascot({
   mood,
   size = 'md',
   className,
@@ -691,4 +691,4 @@ export function ChickenMascot({
       </svg>
     </div>
   );
-}
+});

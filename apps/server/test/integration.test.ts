@@ -32,6 +32,8 @@ interface PlayerSnap {
   name: string;
   seat: number;
   ready: boolean;
+  connected: boolean;
+  reconnectLeft: number;
   solved: boolean;
   attempts: number;
   targetName: string;
@@ -45,6 +47,7 @@ interface Snap {
   maxPlayers: number;
   mode: string;
   difficulty: string;
+  rulesVersion: number;
   winner: string;
   message: string;
   countdown: number;
@@ -551,5 +554,115 @@ describe('PuzzleRoom integration (humans only, 2-5 players)', () => {
 
     await r1.leave();
     await r2.leave();
+  }, 20000);
+
+  it('ignores malformed maxPlayers in update_rules, increments rulesVersion, and rejects late joins after start', async () => {
+    const c1 = new Client(ENDPOINT);
+    const c2 = new Client(ENDPOINT);
+    const c3 = new Client(ENDPOINT);
+
+    const r1 = await c1.create('puzzle', {
+      name: 'Host',
+      mode: 'race' as const,
+      difficulty: 'easy' as const,
+      maxPlayers: 4,
+      seed: 11,
+      countdownMs: 0,
+    });
+    const r2 = await c2.joinById(r1.roomId, { name: 'Tamu' });
+    await waitFor(r1, (s) => Object.keys(s.players).length === 2);
+
+    // Malformed maxPlayers values (null / empty string) must not coerce to 0 -> 2.
+    r1.send('update_rules', { maxPlayers: null });
+    r1.send('update_rules', { maxPlayers: '' });
+    r1.send('update_rules', { difficulty: 'medium' });
+    const updated = await waitFor(r1, (s) => s.difficulty === 'medium');
+    expect(updated.maxPlayers).toBe(4);
+    expect(updated.rulesVersion).toBe(1);
+
+    await startLobby(r1, r2);
+    await waitFor(r1, (s) => s.phase === 'playing');
+
+    // A 3rd player trying to join after match started must be rejected even though 2/4 seats were used.
+    await expect(c3.joinById(r1.roomId, { name: 'Telat' })).rejects.toThrow();
+
+    await r1.leave();
+    await r2.leave();
+  }, 20000);
+
+  it('waits during reconnectSeconds on unexpected disconnect and lets player reconnect with history intact', async () => {
+    const c1 = new Client(ENDPOINT);
+    const c2 = new Client(ENDPOINT);
+
+    const r1 = await c1.create('puzzle', {
+      name: 'Tetap',
+      mode: 'race' as const,
+      difficulty: 'easy' as const,
+      maxPlayers: 2,
+      seed: 15,
+      countdownMs: 0,
+      reconnectSeconds: 4,
+    });
+    const r2 = await c2.joinById(r1.roomId, { name: 'Putus' });
+    await startLobby(r1, r2);
+    await waitFor(r1, (s) => s.phase === 'playing');
+
+    const pal = paletteFor(DIFFICULTY_PRESETS.easy);
+    r2.send('guess', { seals: [pal[0], pal[0], pal[0]] });
+    await waitFor(r2, (s) => s.players[r2.sessionId]?.attempts === 1);
+
+    const token = r2.reconnectionToken;
+    // Drop WebSocket without sending LEAVE_ROOM -> unconsented disconnect.
+    r2.connection.close();
+
+    const waitingState = await waitFor(r1, (s) => s.players[r2.sessionId]?.connected === false);
+    expect(waitingState.phase).toBe('playing');
+    expect(waitingState.players[r2.sessionId].reconnectLeft).toBeGreaterThan(0);
+
+    // Reconnect using the token and keep playing with prior history preserved.
+    const r2Again = await c2.reconnect(token);
+    const restored = await waitFor(
+      r1,
+      (s) => s.players[r2Again.sessionId]?.connected === true,
+    );
+    expect(restored.players[r2Again.sessionId].attempts).toBe(1);
+    expect(restored.players[r2Again.sessionId].reconnectLeft).toBe(0);
+
+    await Promise.all([
+      autoSolve(r1, DIFFICULTY_PRESETS.easy),
+      autoSolve(r2Again, DIFFICULTY_PRESETS.easy),
+    ]);
+    const done = await waitFor(r1, (s) => s.phase === 'finished');
+    expect(done.winner).not.toBe('draw');
+
+    await r1.leave();
+    await r2Again.leave();
+  }, 25000);
+
+  it('forfeits match after reconnectSeconds expires if disconnected player does not return', async () => {
+    const c1 = new Client(ENDPOINT);
+    const c2 = new Client(ENDPOINT);
+
+    const r1 = await c1.create('puzzle', {
+      name: 'Bertahan',
+      mode: 'race' as const,
+      difficulty: 'easy' as const,
+      maxPlayers: 2,
+      seed: 17,
+      countdownMs: 0,
+      reconnectSeconds: 1,
+    });
+    const r2 = await c2.joinById(r1.roomId, { name: 'Hilang' });
+    await startLobby(r1, r2);
+    await waitFor(r1, (s) => s.phase === 'playing');
+
+    r2.connection.close();
+    await waitFor(r1, (s) => s.players[r2.sessionId]?.connected === false);
+
+    const ended = await waitFor(r1, (s) => s.phase === 'finished', 5000);
+    expect(ended.winner).toBe(r1.sessionId);
+    expect(ended.message).toMatch(/menyambung kembali/i);
+
+    await r1.leave();
   }, 20000);
 });

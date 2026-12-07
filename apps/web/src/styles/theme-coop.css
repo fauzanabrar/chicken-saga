@@ -34,6 +34,41 @@
   /* Typography stacks */
   --font-display: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-ui: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Reusable surface & button gradients */
+  --bg-wood-plank:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 214, 168, 0.04) 0px,
+      rgba(255, 214, 168, 0.04) 2px,
+      transparent 2px,
+      transparent 16px,
+      rgba(34, 17, 8, 0.1) 16px,
+      rgba(34, 17, 8, 0.1) 18px
+    ),
+    linear-gradient(
+      180deg,
+      var(--coop-wood-light) 0%,
+      var(--coop-wood-plank) 50%,
+      var(--coop-wood-mid) 100%
+    );
+  --bg-btn-green:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(
+      180deg,
+      var(--coop-green-light) 0%,
+      var(--coop-green) 54%,
+      var(--coop-green-deep) 100%
+    );
+  --bg-btn-brown: linear-gradient(180deg, #a86837 0%, #7c4720 55%, #562d11 100%);
+  --bg-btn-blue: linear-gradient(180deg, #22b8cf 0%, #0e8896 60%, #0a5864 100%);
+  --bg-card-cream: linear-gradient(180deg, #fffaf0 0%, #efe0c1 100%);
 }
 
 /* ---------- Utility: Wood Plank Texture ---------- */

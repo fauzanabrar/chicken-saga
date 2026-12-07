@@ -52,40 +52,69 @@ export default config({
     });
 
     app.get('/rooms', async (_req: Request, res: Response) => {
-      const rooms = await matchMaker.query({ name: 'puzzle', locked: false, private: false });
-      const list = rooms
-        .filter((r) => !r.locked && r.clients < r.maxClients)
-        .map((r) => formatRoomSummary(r));
-      res.json({ rooms: list });
+      try {
+        const rooms = await matchMaker.query({ name: 'puzzle', locked: false, private: false });
+        const list = rooms
+          .filter((r) => !r.locked && r.clients < r.maxClients)
+          .map((r) => formatRoomSummary(r));
+        res.json({ rooms: list });
+      } catch (err) {
+        console.error('Failed to query /rooms:', err);
+        res.status(500).json({ error: 'Gagal memuat daftar room.' });
+      }
     });
 
     app.get('/rooms/:roomId', async (req: Request, res: Response) => {
-      const rooms = await matchMaker.query({ name: 'puzzle', roomId: req.params.roomId });
-      const r = rooms[0];
-      if (!r) {
-        res.status(404).json({ error: 'Room tidak ditemukan atau sudah berakhir.' });
+      const roomId = req.params.roomId?.trim();
+      if (!roomId) {
+        res.status(400).json({ error: 'ID room tidak valid.' });
         return;
       }
-      if (r.locked || r.clients >= r.maxClients) {
-        res.status(409).json({ error: 'Room sudah penuh atau pertandingan sedang berlangsung.' });
-        return;
+      try {
+        const rooms = await matchMaker.query({ name: 'puzzle', roomId });
+        const r = rooms[0];
+        if (!r) {
+          res.status(404).json({ error: 'Room tidak ditemukan atau sudah berakhir.' });
+          return;
+        }
+        if (r.locked || r.clients >= r.maxClients) {
+          res.status(409).json({ error: 'Room sudah penuh atau pertandingan sedang berlangsung.' });
+          return;
+        }
+        res.json(formatRoomSummary(r));
+      } catch (err) {
+        console.error(`Failed to query /rooms/${roomId}:`, err);
+        res.status(500).json({ error: 'Gagal memeriksa info room.' });
       }
-      res.json(formatRoomSummary(r));
     });
 
     const webIndex = path.join(WEB_DIST_DIR, 'index.html');
     if (fs.existsSync(webIndex)) {
-      app.use(express.static(WEB_DIST_DIR, { index: 'index.html' }));
+      app.use(
+        express.static(WEB_DIST_DIR, {
+          index: 'index.html',
+          setHeaders(res, filePath) {
+            // Fingerprinted Vite assets can be cached aggressively; index.html must revalidate on new deploys.
+            if (path.basename(filePath) === 'index.html') {
+              res.setHeader('Cache-Control', 'no-cache');
+            } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+              res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+            }
+          },
+        }),
+      );
       app.get('*', (req: Request, res: Response, next: NextFunction) => {
         if (
           req.path.startsWith('/matchmake') ||
           req.path.startsWith('/rooms') ||
+          req.path.startsWith('/assets/') ||
           req.path === '/health' ||
           req.path === '/__healthcheck'
         ) {
           next();
           return;
         }
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(webIndex);
       });
     }

@@ -8,8 +8,7 @@
 
 A **Mastermind / Bulls-and-Cows deduction puzzle** ("Segel Kekkai"), reskinned to
 chickens so it's original IP. Inspired by Ninja Saga's **"Ujian Kekkai Genkai"** —
-which was a rune-ordering puzzle, NOT a battle. (An earlier version of this repo
-mistakenly built a turn-based combat RPG; that combat code has since been removed.)
+which was a rune-ordering puzzle, NOT a battle.
 
 ### Core mechanic
 - A hidden **code** = an ordered sequence of **segel** (seal tokens).
@@ -19,12 +18,12 @@ mistakenly built a turn-based combat RPG; that combat code has since been remove
   - the rest = seals not in the code.
 - Standard Mastermind counting (no seal counted more times than it occurs). Lives
   in `packages/shared/src/puzzle.ts` → `scoreGuess` / `evaluateGuess`. Verified by
-  `packages/shared/test/puzzle.test.ts` (includes the user's worked example).
+  `packages/shared/test/puzzle.test.ts`.
 
 ### Seals
 6 chicken-themed tokens in `packages/shared/src/tokens.ts`: telur 🥚, bulu 🪶,
-jengger 🐔, jagung 🌽, cacing 🪱, padi 🌾. **Emoji/colors are placeholders** — the
-user wants original chicken sprites eventually.
+jengger 🐔, jagung 🌽, cacing 🪱, padi 🌾. Original semi-3D SVG sprites live in
+`apps/web/src/assets/sprites/tokens.tsx` (with safe emoji fallback for unknown IDs).
 
 ### Difficulty (`DIFFICULTY_PRESETS` in puzzle.ts)
 | diff | slots | palette | code repeats? | attempts |
@@ -42,50 +41,44 @@ user wants original chicken sprites eventually.
 
 ### Modes
 - **Solo** — single-player, runs entirely client-side (`apps/web/src/screens/SoloGame.tsx`).
-- **Balapan Segel (race)** — 2 players crack the **same** code; first to solve wins.
-- **Adu Silang (cross)** — each player invents a code, then they crack each
-  other's; first to crack the opponent's wins.
-- **Multiplayer is HUMANS ONLY.** The bot was **removed by user decision** — a lone
-  player waits for a 2nd human (2 browser tabs or a friend). Solo mode covers
-  single-player. Do NOT reintroduce a bot without the user asking.
+- **Balapan Segel (race)** — 2–5 players crack the **same** code; first to solve wins.
+- **Adu Silang (cross)** — 2–5 players each invent a code and crack a paired player's
+  code in a ring; first to crack their assigned code wins.
+- **Multiplayer is HUMANS ONLY.** No bots — a host waits for 1–4 other human players
+  (room size configurable between 2 and 5, optional password, shareable `?room=` link,
+  public room list via `/rooms`).
 
 ## Architecture
 pnpm monorepo, all TypeScript. See `CLAUDE.md` for commands + gotchas.
 - `packages/shared` — puzzle engine (deterministic, seeded RNG), token catalog,
-  difficulty presets. Just `types.ts` / `rng.ts` / `tokens.ts` / `puzzle.ts`.
-- `apps/server` — Colyseus `PuzzleRoom` (2 modes). **Authoritative**: the hidden
-  code is never sent to the guessing client; the server scores each guess. Room
-  state mirror in `state/PuzzleSchema.ts`. Matchmaking `filterBy(['mode','difficulty'])`.
-- `apps/web` — React. `Setup` (name + mode + difficulty) → `SoloGame` or
-  `MultiGame`. `MultiGame` uses `net/useRoom.ts` (colyseus.js). Shared board bits
-  in `components/board.tsx`.
+  difficulty presets, and `clampRoomPlayers` (2–5).
+- `apps/server` — Colyseus `PuzzleRoom` (2–5 players, waiting lobby with live rule updates,
+  3-2-1 countdown, race & cross modes). **Authoritative**: hidden codes never leave the
+  server until match finish. Unexpected disconnects hold a player's seat up to 20s via
+  `allowReconnection` with a live countdown (`connected` / `reconnectLeft`); explicit Leave exits at once.
+  `app.config.ts` serves `/health`, `/rooms`, `/rooms/:roomId`, and static `apps/web/dist`
+  in production (Oracle Cloud / Coolify single-container deploy).
+- `apps/web` — React UI with warm chicken-coop theme, `ErrorBoundary`, lazy-loaded
+  multiplayer (`MultiGame`), modular screens (`screens/setup/*`, `screens/multi/*`),
+  shared board components (`components/board.tsx`), modular SVG sprites (`assets/sprites/*`),
+  and modular CSS (`styles/*`).
 
 ## Status
 - ✅ P1 puzzle engine (tested)
-- ✅ P2 server, both modes (integration-tested, humans only)
-- ✅ P3 web client: Solo + multiplayer playable
-- ✅ P4 — content-pipeline + AI angle **removed** (user decision: AI added little
-  to a Mastermind puzzle; keep it simple)
-- ✅ P5 — dead combat code removed from `shared`
-- ✅ Opponent panel simplified to progress-only (see below)
-
-## Open items / decisions to make
-1. **Art/sprites** — replace emoji placeholder seals with original chicken sprites.
+- ✅ P2 server, both modes, 2–5 players, passworded & listed rooms (integration-tested)
+- ✅ P3 web client: Solo + multiplayer + coop SVG theme + Web Audio SFX + responsive mobile UI
+- ✅ P4 code quality & maintainability pass: modularized sprites/CSS/screens, bugfixes,
+  React.memo & SVG optimization, Oracle/Coolify production deploy hardening
 
 ## Resolved decisions (kept here so they aren't re-litigated)
-- **Opponent panel** (`MultiGame.tsx` → `OpponentPanel`) shows **progress only**
-  (name + attempt count + solved status). The per-guess pip rows were removed —
+- **Opponent panel** (`screens/multi/OpponentsPanel.tsx`) shows **progress only**
+  (name + attempt count + solved status). Per-guess pip rows were removed —
   the user found them confusing ("cukup progres saja"). Don't re-add pip rows.
-- **No AI content.** The combat-oriented `content-pipeline` and all dead combat
-  code (`engine/elements/balance/data/schema.ts`, combat types, `zod`) were
-  removed. The AI angle was judged not worth the complexity for this puzzle.
-- **`isBot`** was dropped from the schema/UI — multiplayer is humans-only.
+- **No AI content / bots.** Multiplayer is humans-only.
 
 ## Working style notes (learned this project)
 - The user values getting the concept RIGHT over speed — confirm understanding
-  before building; this game was misunderstood twice early on. Interview when
-  unsure rather than assuming.
+  before building.
 - Don't over-scope. "Sederhana" (simple) is a hard requirement.
-- The user dislikes leftover/dead code and redundancy — clean up as you go.
-- When something seems buggy, reproduce and diagnose (e.g. a headless script)
-  before changing rules/systems.
+- Keep files modular, readable, and free of leftover/dead code so a junior developer
+  can maintain and update them easily.

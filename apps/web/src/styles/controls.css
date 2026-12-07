@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Shared Buttons, Pills, Switches, Alerts, Gates & Error Boundary
+   ========================================================================== */
+
+.gamebox {
+  position: relative;
+  border-radius: 20px;
+  padding: 10px;
+  background-color: var(--coop-wood-plank);
+  background-image: var(--bg-wood-plank);
+  border: 2.5px solid var(--coop-wood-deep);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 178, 0.3),
+    inset 0 -4px 0 rgba(26, 12, 5, 0.55),
+    0 12px 28px rgba(14, 6, 2, 0.58);
+}
+
+.gamebox__scroll {
+  border-radius: 13px;
+  padding: 16px 15px;
+  color: var(--coop-ink);
+}
+
+.iconpill {
+  background: linear-gradient(180deg, #fffaf0 0%, #ead1a6 100%);
+  border: 1.5px solid #8a5a2b;
+  color: var(--coop-ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 2px 0 #70431d;
+  transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
+}
+.iconpill:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.iconpill:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0.5px 0 #70431d;
+}
+.iconpill:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.btn-back,
+.ghost {
+  background: var(--bg-btn-brown);
+  border: 2px solid #2b1508;
+  color: #fff6e5;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-shadow: 0 1px 0 #261206;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 178, 0.35),
+    0 2px 0 #261206;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+.btn-back {
+  font-size: 12px;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 178, 0.36),
+    0 2.5px 0 #261206;
+}
+.btn-back:hover,
+.ghost:hover {
+  filter: brightness(1.06);
+}
+.btn-back:active,
+.ghost:active {
+  transform: translateY(1.5px);
+}
+.btn-back:active {
+  box-shadow: 0 1px 0 #261206;
+}
+
+.cta {
+  width: 100%;
+  background-color: var(--coop-green);
+  background-image: var(--bg-btn-green);
+  border: 2px solid #1e3e0f;
+  color: #fffef5;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15.5px;
+  letter-spacing: 0.4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  text-shadow: 0 1.5px 0 #1b3a0c;
+  box-shadow:
+    inset 0 1.5px 0 rgba(220, 255, 190, 0.45),
+    0 4px 0 #1e4210,
+    0 6px 14px rgba(24, 12, 4, 0.35);
+  transition: transform 0.1s ease, opacity 0.15s ease, filter 0.12s ease;
+}
+.cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.cta:active:not(:disabled) {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 190, 0.25),
+    0 1.5px 0 #1e4210;
+}
+.cta:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.togglepill {
+  flex-shrink: 0;
+  min-width: 72px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  border: 1.5px solid #9c6b3a;
+  background: linear-gradient(180deg, #f3e2c3 0%, #dfc090 100%);
+  color: #5c371c;
+  box-shadow: 0 2px 0 #8a5a2b;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+}
+.togglepill:active {
+  transform: translateY(1.5px);
+}
+.togglepill--on {
+  background: var(--bg-btn-green);
+  border-color: #1e3e0f;
+  color: #fffef5;
+  text-shadow: 0 1px 0 #1b3a0c;
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 190, 0.42),
+    0 2px 0 #1e4210;
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 2px solid #2b1508;
+  background: linear-gradient(180deg, #6e3e1f 0%, #432412 100%);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.switch__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fffaf0;
+  border: 1px solid #8a5a2b;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
+  transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1), background 0.2s ease;
+}
+.switch--on {
+  background: linear-gradient(180deg, var(--coop-green-light) 0%, var(--coop-green) 100%);
+  border-color: #1e3e0f;
+  box-shadow: inset 0 1.5px 3px rgba(20, 48, 8, 0.35);
+}
+.switch--on .switch__thumb {
+  transform: translateX(22px);
+  background: #fffef5;
+  border-color: #1e3e0f;
+}
+
+.resetbtn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+  border: 1.5px solid #dc2626;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #b91c1c;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.resetbtn:active {
+  transform: translateY(1.5px);
+}
+.resetbtn--confirm {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #450a0a;
+  color: #fff1f2;
+  box-shadow: 0 2.5px 0 #450a0a;
+}
+
+.limitpills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.limitpill {
+  padding: 7px 4px;
+  border-radius: 10px;
+  border: 1.5px solid #a27748;
+  background: var(--bg-card-cream);
+  color: #5c371c;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #8a6033;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.limitpill:active:not(:disabled) {
+  transform: translateY(1.5px);
+}
+.limitpill--on {
+  border-color: #6b4410;
+  background: var(--bg-btn-blue);
+  color: #fffbeb;
+  text-shadow: 0 1px 0 #073842;
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.5),
+    0 2px 0 #4d2e08;
+}
+.limitpill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.hint {
+  color: #6e4420;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+
+.error {
+  background: #fee2e2;
+  border: 1.5px solid #dc2626;
+  color: #991b1b;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.error--inline {
+  margin-top: 2px;
+}
+
+/* ---------- Waiting Gate & Password Retry ---------- */
+.gate__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 11px;
+  padding: 20px 15px;
+}
+.gate--compact .gate__body {
+  padding: 12px;
+  gap: 6px;
+}
+.gate__title {
+  margin: 0;
+  color: var(--coop-ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15.5px;
+}
+.pwretry {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pwretry input {
+  width: 100%;
+  background: #fffaf0;
+  border: 2px solid #9c6b3a;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--coop-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
