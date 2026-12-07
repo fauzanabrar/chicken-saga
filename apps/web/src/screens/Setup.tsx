@@ -5,7 +5,9 @@ import type { Difficulty, GameSession } from '../types.js';
 import {
   loadPrefs,
   loadStats,
+  onPrefsStorageChange,
   resetAllLocalData,
+  saveIndicator,
   saveKeyboard,
   saveLastDifficulty,
   saveName,
@@ -63,6 +65,15 @@ export function Setup({ onStart }: Props) {
   const cleanName = prefs.name.trim() || 'Ayam';
 
   useEffect(() => {
+    return onPrefsStorageChange(() => {
+      const nextPrefs = loadPrefs();
+      setPrefs(nextPrefs);
+      setSoloDiff(nextPrefs.lastDifficulty);
+      setStats(loadStats());
+    });
+  }, []);
+
+  useEffect(() => {
     if (!initialInvite) return;
     const ctrl = new AbortController();
     setInviteLoading(true);
@@ -90,7 +101,7 @@ export function Setup({ onStart }: Props) {
 
   function startSolo(diff: Difficulty) {
     saveName(prefs.name);
-    saveLastDifficulty(diff);
+    setPrefs(saveLastDifficulty(diff));
     sfx.submit();
     onStart({ kind: 'solo', difficulty: diff });
   }
@@ -153,7 +164,10 @@ export function Setup({ onStart }: Props) {
     return (
       <SoloDiffView
         difficulty={soloDiff}
-        onChangeDifficulty={setSoloDiff}
+        onChangeDifficulty={(diff) => {
+          setSoloDiff(diff);
+          setPrefs(saveLastDifficulty(diff));
+        }}
         onBack={() => setView('main')}
         onStart={() => startSolo(soloDiff)}
       />
@@ -179,7 +193,7 @@ export function Setup({ onStart }: Props) {
         onBack={() => setView('duel')}
         onCreate={({ mode, difficulty, maxPlayers, password }) => {
           saveName(prefs.name);
-          saveLastDifficulty(difficulty);
+          setPrefs(saveLastDifficulty(difficulty));
           sfx.submit();
           onStart({
             kind: 'duel',
@@ -216,7 +230,7 @@ export function Setup({ onStart }: Props) {
   }
 
   if (view === 'guide') {
-    return <GuideView onBack={() => setView('main')} />;
+    return <GuideView indicator={prefs.indicator} onBack={() => setView('main')} />;
   }
 
   if (view === 'settings') {
@@ -226,20 +240,20 @@ export function Setup({ onStart }: Props) {
         stats={stats}
         onToggleSound={() => {
           const next = !prefs.sound;
-          saveSound(next);
-          setPrefs((p) => ({ ...p, sound: next }));
+          setPrefs(saveSound(next));
           if (next) sfx.place();
         }}
         onToggleKeyboard={() => {
-          const next = !prefs.keyboard;
-          saveKeyboard(next);
-          setPrefs((p) => ({ ...p, keyboard: next }));
+          setPrefs(saveKeyboard(!prefs.keyboard));
           sfx.place();
         }}
         onToggleReducedMotion={() => {
-          const next = !prefs.reducedMotion;
-          saveReducedMotion(next);
-          setPrefs((p) => ({ ...p, reducedMotion: next }));
+          setPrefs(saveReducedMotion(!prefs.reducedMotion));
+          sfx.place();
+        }}
+        onChangeIndicator={(style) => {
+          if (prefs.indicator === style) return;
+          setPrefs(saveIndicator(style));
           sfx.place();
         }}
         onResetData={() => {
@@ -263,7 +277,15 @@ export function Setup({ onStart }: Props) {
             <button type="button" className="iconpill" onClick={() => setView('guide')}>
               ❓ Panduan
             </button>
-            <button type="button" className="iconpill" onClick={() => setView('settings')}>
+            <button
+              type="button"
+              className="iconpill"
+              onClick={() => {
+                setPrefs(loadPrefs());
+                setStats(loadStats());
+                setView('settings');
+              }}
+            >
               ⚙️ Pengaturan
             </button>
           </div>

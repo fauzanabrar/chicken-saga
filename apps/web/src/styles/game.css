@@ -700,6 +700,70 @@
   animation: pipReveal 0.26s cubic-bezier(0.2, 1.35, 0.4, 1) both;
 }
 
+/* Numeric feedback indicator ("Benar / Salah slot" without missed count) */
+.pips--numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+}
+.pip-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 26px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.pip-num--mini {
+  min-width: auto;
+  padding: 1px 5px;
+  font-size: 10.5px;
+}
+.pip-num--green {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  color: #ecfdf5;
+  border-color: #064e3b;
+  text-shadow: 0 1px 0 #064e3b;
+}
+.pip-num--yellow {
+  background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+  color: #3b1905;
+  border-color: #78350f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.pip-num--zero {
+  opacity: 0.45;
+  filter: saturate(0.75);
+}
+.pip-num--pop {
+  animation: pipReveal 0.26s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+.pip-num__icon {
+  font-size: 10px;
+  font-weight: 900;
+}
+.pip-num__val {
+  font-weight: 800;
+}
+.tablet--done[data-slots='5'] .pips--numbers {
+  gap: 3px;
+  padding: 3px 4px;
+}
+.tablet--done[data-slots='5'] .pip-num {
+  min-width: 22px;
+  padding: 2px 4px;
+  font-size: 10.5px;
+}
+
 /* ---------- Dock & Active Nest Shelf Rack ---------- */
 .dock {
   position: relative;

@@ -7,7 +7,7 @@ import {
   TokenSprite,
   type EggPipKind,
 } from '../assets/sprites.js';
-import { isReducedMotion, sfx } from '../utils/prefs.js';
+import { isReducedMotion, sfx, type IndicatorStyle } from '../utils/prefs.js';
 import { ChickenMascot, type MascotMood } from './ChickenMascot.js';
 import { ParticleBurst } from './ParticleBurst.js';
 
@@ -199,13 +199,40 @@ export const Pips = memo(function Pips({
   slots,
   green,
   yellow,
+  indicator = 'eggs',
   animate = false,
 }: {
   slots: number;
   green: number;
   yellow: number;
+  indicator?: IndicatorStyle;
   animate?: boolean;
 }) {
+  if (indicator === 'numbers') {
+    return (
+      <div
+        className="pips pips--numbers"
+        aria-label={`${green} tepat, ${yellow} salah slot`}
+      >
+        <span
+          className={`pip-num pip-num--green ${green === 0 ? 'pip-num--zero' : ''} ${animate ? 'pip-num--pop' : ''}`}
+          title="Benar segel & posisi"
+        >
+          <span className="pip-num__icon" aria-hidden="true">✓</span>
+          <span className="pip-num__val">{green}</span>
+        </span>
+        <span
+          className={`pip-num pip-num--yellow ${yellow === 0 ? 'pip-num--zero' : ''} ${animate ? 'pip-num--pop' : ''}`}
+          style={animate ? { animationDelay: '90ms' } : undefined}
+          title="Segel benar, salah slot"
+        >
+          <span className="pip-num__icon" aria-hidden="true">⇄</span>
+          <span className="pip-num__val">{yellow}</span>
+        </span>
+      </div>
+    );
+  }
+
   const pips: EggPipKind[] = [];
   for (let i = 0; i < green; i++) pips.push('green');
   for (let i = 0; i < yellow; i++) pips.push('yellow');
@@ -237,6 +264,7 @@ export const GuessRow = memo(function GuessRow({
   slots,
   green,
   yellow,
+  indicator = 'eggs',
   isLatest = false,
 }: {
   index: number;
@@ -244,6 +272,7 @@ export const GuessRow = memo(function GuessRow({
   slots: number;
   green: number;
   yellow: number;
+  indicator?: IndicatorStyle;
   isLatest?: boolean;
 }) {
   const isZeroHit = isLatest && green === 0 && yellow === 0;
@@ -269,7 +298,13 @@ export const GuessRow = memo(function GuessRow({
           <Seal key={i} token={resolveToken(id)} size="sm" />
         ))}
       </div>
-      <Pips slots={slots} green={green} yellow={yellow} animate={isLatest} />
+      <Pips
+        slots={slots}
+        green={green}
+        yellow={yellow}
+        indicator={indicator}
+        animate={isLatest}
+      />
     </div>
   );
 });
@@ -284,9 +319,10 @@ export interface GuessHistoryItem {
  * Shared parchment stage displaying either the empty prompt or the scrollable guess history
  * with reactive mascot and auto-scroll to the latest attempt.
  */
-export function GuessHistoryStage({
+export const GuessHistoryStage = memo(function GuessHistoryStage({
   rows,
   slots,
+  indicator = 'eggs',
   mascotMood,
   emptyPrompt,
   headerTitle,
@@ -296,6 +332,7 @@ export function GuessHistoryStage({
 }: {
   rows: GuessHistoryItem[];
   slots: number;
+  indicator?: IndicatorStyle;
   mascotMood: MascotMood;
   emptyPrompt: ReactNode;
   headerTitle: string;
@@ -303,12 +340,20 @@ export function GuessHistoryStage({
   showBoard: boolean;
   celebrateBurstKey?: number;
 }) {
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const rowsRef = useRef<HTMLDivElement | null>(null);
+  const prevLenRef = useRef(0);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: isReducedMotion() ? 'auto' : 'smooth',
-      block: 'nearest',
+    const el = rowsRef.current;
+    const prevLen = prevLenRef.current;
+    prevLenRef.current = rows.length;
+    if (!el || rows.length === 0 || rows.length === prevLen) return;
+
+    // Scroll only the internal .stage__rows list so window/page scroll never jumps.
+    const smooth = prevLen > 0 && !isReducedMotion();
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: smooth ? 'smooth' : 'auto',
     });
   }, [rows.length]);
 
@@ -337,7 +382,7 @@ export function GuessHistoryStage({
               </div>
             </div>
             {rows.length > 0 && (
-              <div className="stage__rows">
+              <div ref={rowsRef} className="stage__rows">
                 {rows.map((h, r) => (
                   <GuessRow
                     key={r}
@@ -346,10 +391,10 @@ export function GuessHistoryStage({
                     slots={slots}
                     green={h.green}
                     yellow={h.yellow}
+                    indicator={indicator}
                     isLatest={r === rows.length - 1}
                   />
                 ))}
-                <div ref={bottomRef} />
               </div>
             )}
           </>
@@ -357,7 +402,7 @@ export function GuessHistoryStage({
       </div>
     </StageBoard>
   );
-}
+});
 
 export function ActiveGuessRow({
   current,
@@ -440,20 +485,19 @@ export function ActiveGuessRow({
           >
             ⌫
           </button>
-          {hasAny && (
-            <button
-              type="button"
-              className="iconbtn iconbtn--clear"
-              title="Kosongkan baris (Esc)"
-              aria-label="Kosongkan baris"
-              onClick={() => {
-                sfx.clear();
-                onClearAll();
-              }}
-            >
-              ✕
-            </button>
-          )}
+          <button
+            type="button"
+            className="iconbtn iconbtn--clear"
+            title="Kosongkan baris (Esc)"
+            aria-label="Kosongkan baris"
+            disabled={!hasAny}
+            onClick={() => {
+              sfx.clear();
+              onClearAll();
+            }}
+          >
+            ✕
+          </button>
           <button type="button" className="submit" disabled={!rowFull} onClick={onSubmit}>
             <span className="submit__rope submit__rope--left" aria-hidden="true" />
             <span className="submit__label">{actionLabel}</span>
@@ -525,7 +569,7 @@ export const SealPalette = memo(function SealPalette({
                   .join(' ')}
                 title={t.label}
                 aria-label={t.label}
-                disabled={used}
+                aria-disabled={used}
                 onClick={used ? undefined : () => handlePick(t.id)}
               >
                 <span className="tray__bowl" aria-hidden="true">
@@ -549,7 +593,26 @@ export const SealPalette = memo(function SealPalette({
   );
 });
 
-export const Legend = memo(function Legend() {
+export const Legend = memo(function Legend({
+  indicator = 'eggs',
+}: {
+  indicator?: IndicatorStyle;
+}) {
+  if (indicator === 'numbers') {
+    return (
+      <div className="legend" role="note" aria-label="Keterangan petunjuk angka">
+        <span className="legend__item legend__item--green">
+          <span className="pip-num pip-num--green pip-num--mini" aria-hidden="true">✓</span>
+          <span>Tepat</span>
+        </span>
+        <span className="legend__item legend__item--yellow">
+          <span className="pip-num pip-num--yellow pip-num--mini" aria-hidden="true">⇄</span>
+          <span>Salah slot</span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="legend" role="note" aria-label="Keterangan petunjuk telur">
       <span className="legend__item legend__item--green">

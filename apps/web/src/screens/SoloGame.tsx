@@ -16,7 +16,7 @@ import {
   resolveToken,
 } from '../components/board.js';
 import { useGuessInput } from '../components/useGuessInput.js';
-import { recordMatch, sfx } from '../utils/prefs.js';
+import { loadPrefs, recordMatch, sfx } from '../utils/prefs.js';
 
 interface Props {
   difficulty: Difficulty;
@@ -29,6 +29,7 @@ export function SoloGame({ difficulty, onExit }: Props) {
   const [puzzle, setPuzzle] = useState<Puzzle>(() => createPuzzle(difficulty, randomSeed()));
   const [history, setHistory] = useState<GuessRecord[]>([]);
   const [dismissedResult, setDismissedResult] = useState(false);
+  const [indicator] = useState(() => loadPrefs().indicator);
   const recordedRef = useRef(false);
 
   const paletteTokens = useMemo(
@@ -147,6 +148,7 @@ export function SoloGame({ difficulty, onExit }: Props) {
       <GuessHistoryStage
         rows={rows}
         slots={slots}
+        indicator={indicator}
         mascotMood={mascotMood}
         emptyPrompt={`Pasang ${slots} segel di bawah untuk menguji kombinasi pertamamu.`}
         headerTitle="GULUNGAN TEBAKAN"
@@ -168,11 +170,11 @@ export function SoloGame({ difficulty, onExit }: Props) {
             onSubmit={input.submit}
           />
           <SealPalette tokens={paletteTokens} onPick={input.place} />
-          <Legend />
+          <Legend indicator={indicator} />
         </div>
       )}
 
-      {finished && <Legend />}
+      {finished && <Legend indicator={indicator} />}
 
       {finished && !dismissedResult && (
         <ResultOverlay

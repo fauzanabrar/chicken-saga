@@ -4,6 +4,15 @@ import { DIFF_LABEL } from '../../components/board.js';
 import { fetchRooms, type RoomSummary } from '../../net/roomsApi.js';
 import { sfx } from '../../utils/prefs.js';
 
+function roomsSignature(list: RoomSummary[]): string {
+  return list
+    .map(
+      (r) =>
+        `${r.roomId}:${r.mode}:${r.difficulty}:${r.hostName}:${r.hasPassword ? 1 : 0}:${r.clients}/${r.maxClients}`,
+    )
+    .join('|');
+}
+
 export function DuelLobbyView({
   playerName,
   onBack,
@@ -19,6 +28,7 @@ export function DuelLobbyView({
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [roomsError, setRoomsError] = useState('');
   const abortRef = useRef<AbortController | null>(null);
+  const lastSigRef = useRef('');
 
   const loadRooms = useCallback(async (quiet = false) => {
     abortRef.current?.abort();
@@ -27,13 +37,17 @@ export function DuelLobbyView({
 
     if (!quiet) {
       setRoomsLoading(true);
-      setRoomsError('');
     }
     try {
       const list = await fetchRooms(ctrl.signal);
       if (ctrl.signal.aborted) return;
-      setRooms(list);
-      setRoomsError('');
+
+      const sig = roomsSignature(list);
+      if (sig !== lastSigRef.current) {
+        lastSigRef.current = sig;
+        setRooms(list);
+      }
+      setRoomsError((prev) => (prev ? '' : prev));
     } catch (e) {
       if (ctrl.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) return;
       setRoomsError(e instanceof Error ? e.message : 'Gagal memuat daftar room.');
@@ -89,8 +103,8 @@ export function DuelLobbyView({
             <button
               type="button"
               className="iconpill"
+              aria-busy={roomsLoading}
               onClick={() => void loadRooms()}
-              disabled={roomsLoading}
             >
               {roomsLoading ? '⏳' : '🔄'} Segarkan
             </button>

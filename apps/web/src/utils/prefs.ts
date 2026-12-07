@@ -1,10 +1,13 @@
 import { DIFFICULTIES, type Difficulty } from '@chicken-saga/shared';
 
+export type IndicatorStyle = 'eggs' | 'numbers';
+
 export interface Prefs {
   name: string;
   sound: boolean;
   keyboard: boolean;
   reducedMotion: boolean;
+  indicator: IndicatorStyle;
   lastDifficulty: Difficulty;
 }
 
@@ -14,26 +17,110 @@ export interface Stats {
   bestAttempts: number | null;
 }
 
-const KEYS = {
+export const SETTINGS_STORAGE_KEY = 'chicken-saga:settings';
+export const STATS_STORAGE_KEY = 'chicken-saga:stats';
+
+// Legacy per-field keys, migrated automatically into SETTINGS_STORAGE_KEY on first read.
+const LEGACY_KEYS = {
   name: 'chicken-saga:name',
   sound: 'chicken-saga:sound',
   keyboard: 'chicken-saga:keyboard',
   reducedMotion: 'chicken-saga:reduced-motion',
+  indicator: 'chicken-saga:indicator',
   diff: 'chicken-saga:difficulty',
-  stats: 'chicken-saga:stats',
 } as const;
+
+const TRACKED_STORAGE_KEYS = new Set<string>([
+  SETTINGS_STORAGE_KEY,
+  STATS_STORAGE_KEY,
+  ...Object.values(LEGACY_KEYS),
+]);
+
+export const DEFAULT_PREFS: Readonly<Prefs> = {
+  name: '',
+  sound: true,
+  keyboard: true,
+  reducedMotion: false,
+  indicator: 'eggs',
+  lastDifficulty: 'easy',
+};
 
 let prefsCache: Prefs | null = null;
 let reducedMotionQuery: MediaQueryList | null = null;
 
-function readBool(key: string, fallback: boolean): boolean {
+function readLegacyBool(key: string): boolean | undefined {
+  const v = localStorage.getItem(key);
+  if (v === '1') return true;
+  if (v === '0') return false;
+  return undefined;
+}
+
+function sanitizePrefs(raw: Partial<Prefs> | null | undefined): Prefs {
+  return {
+    name: typeof raw?.name === 'string' ? raw.name.trim().slice(0, 20) : DEFAULT_PREFS.name,
+    sound: typeof raw?.sound === 'boolean' ? raw.sound : DEFAULT_PREFS.sound,
+    keyboard: typeof raw?.keyboard === 'boolean' ? raw.keyboard : DEFAULT_PREFS.keyboard,
+    reducedMotion:
+      typeof raw?.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_PREFS.reducedMotion,
+    indicator:
+      raw?.indicator === 'numbers' || raw?.indicator === 'eggs'
+        ? raw.indicator
+        : DEFAULT_PREFS.indicator,
+    lastDifficulty: DIFFICULTIES.includes(raw?.lastDifficulty as Difficulty)
+      ? (raw?.lastDifficulty as Difficulty)
+      : DEFAULT_PREFS.lastDifficulty,
+  };
+}
+
+function readLegacyPrefs(): { partial: Partial<Prefs>; hasLegacy: boolean } {
+  const partial: Partial<Prefs> = {};
+  let hasLegacy = false;
+
+  const legacyName = localStorage.getItem(LEGACY_KEYS.name);
+  if (legacyName !== null) {
+    partial.name = legacyName;
+    hasLegacy = true;
+  }
+
+  const legacySound = readLegacyBool(LEGACY_KEYS.sound);
+  if (legacySound !== undefined) {
+    partial.sound = legacySound;
+    hasLegacy = true;
+  }
+
+  const legacyKeyboard = readLegacyBool(LEGACY_KEYS.keyboard);
+  if (legacyKeyboard !== undefined) {
+    partial.keyboard = legacyKeyboard;
+    hasLegacy = true;
+  }
+
+  const legacyReducedMotion = readLegacyBool(LEGACY_KEYS.reducedMotion);
+  if (legacyReducedMotion !== undefined) {
+    partial.reducedMotion = legacyReducedMotion;
+    hasLegacy = true;
+  }
+
+  const legacyIndicator = localStorage.getItem(LEGACY_KEYS.indicator);
+  if (legacyIndicator === 'numbers' || legacyIndicator === 'eggs') {
+    partial.indicator = legacyIndicator;
+    hasLegacy = true;
+  }
+
+  const legacyDiff = localStorage.getItem(LEGACY_KEYS.diff);
+  if (DIFFICULTIES.includes(legacyDiff as Difficulty)) {
+    partial.lastDifficulty = legacyDiff as Difficulty;
+    hasLegacy = true;
+  }
+
+  return { partial, hasLegacy };
+}
+
+function writePrefsToStorage(next: Prefs): void {
+  if (typeof localStorage === 'undefined') return;
   try {
-    const v = localStorage.getItem(key);
-    if (v === '1') return true;
-    if (v === '0') return false;
-    return fallback;
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
   } catch {
-    return fallback;
+    // Ignore storage errors (e.g. quota exceeded or private browsing).
   }
 }
 
@@ -58,83 +145,92 @@ export function isReducedMotion(): boolean {
 export function loadPrefs(): Prefs {
   if (prefsCache) return prefsCache;
 
-  let name = '';
-  let lastDifficulty: Difficulty = 'easy';
-  try {
-    name = localStorage.getItem(KEYS.name) ?? '';
-    const d = localStorage.getItem(KEYS.diff);
-    if (DIFFICULTIES.includes(d as Difficulty)) lastDifficulty = d as Difficulty;
-  } catch {
-    // Ignore storage access errors.
+  if (typeof localStorage === 'undefined') {
+    prefsCache = { ...DEFAULT_PREFS };
+    return prefsCache;
   }
 
-  prefsCache = {
-    name,
-    sound: readBool(KEYS.sound, true),
-    keyboard: readBool(KEYS.keyboard, true),
-    reducedMotion: readBool(KEYS.reducedMotion, false),
-    lastDifficulty,
-  };
-  return prefsCache;
-}
-
-export function saveName(name: string): void {
-  const clean = name.trim();
-  if (prefsCache) prefsCache = { ...prefsCache, name: clean };
   try {
-    if (clean) localStorage.setItem(KEYS.name, clean);
-    else localStorage.removeItem(KEYS.name);
-  } catch {
-    // Ignore storage errors.
-  }
-}
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw !== null) {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const sanitized = sanitizePrefs(parsed as Partial<Prefs>);
+        prefsCache = sanitized;
+        return prefsCache;
+      }
+    }
 
-export function saveSound(enabled: boolean): void {
-  if (prefsCache) prefsCache = { ...prefsCache, sound: enabled };
-  try {
-    localStorage.setItem(KEYS.sound, enabled ? '1' : '0');
+    // No valid consolidated entry yet: migrate legacy keys (if any) and store defaults.
+    const { partial, hasLegacy } = readLegacyPrefs();
+    const migrated = sanitizePrefs(partial);
+    prefsCache = migrated;
+    writePrefsToStorage(migrated);
+    if (hasLegacy) {
+      Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
+    }
+    return prefsCache;
   } catch {
-    // Ignore storage errors.
+    prefsCache = { ...DEFAULT_PREFS };
+    return prefsCache;
   }
 }
 
-export function saveKeyboard(enabled: boolean): void {
-  if (prefsCache) prefsCache = { ...prefsCache, keyboard: enabled };
-  try {
-    localStorage.setItem(KEYS.keyboard, enabled ? '1' : '0');
-  } catch {
-    // Ignore storage errors.
+export function savePrefs(patch: Partial<Prefs>): Prefs {
+  const next = sanitizePrefs({ ...loadPrefs(), ...patch });
+  prefsCache = next;
+  writePrefsToStorage(next);
+  if (patch.reducedMotion !== undefined) {
+    applyReducedMotion(next.reducedMotion);
   }
+  return next;
 }
 
-export function saveReducedMotion(enabled: boolean): void {
-  if (prefsCache) prefsCache = { ...prefsCache, reducedMotion: enabled };
-  try {
-    localStorage.setItem(KEYS.reducedMotion, enabled ? '1' : '0');
-  } catch {
-    // Ignore storage errors.
-  }
-  applyReducedMotion(enabled);
+export function saveName(name: string): Prefs {
+  return savePrefs({ name });
 }
 
-export function saveLastDifficulty(diff: Difficulty): void {
-  if (prefsCache) prefsCache = { ...prefsCache, lastDifficulty: diff };
-  try {
-    localStorage.setItem(KEYS.diff, diff);
-  } catch {
-    // Ignore storage errors.
-  }
+export function saveSound(enabled: boolean): Prefs {
+  return savePrefs({ sound: enabled });
+}
+
+export function saveKeyboard(enabled: boolean): Prefs {
+  return savePrefs({ keyboard: enabled });
+}
+
+export function saveReducedMotion(enabled: boolean): Prefs {
+  return savePrefs({ reducedMotion: enabled });
+}
+
+export function saveIndicator(style: IndicatorStyle): Prefs {
+  return savePrefs({ indicator: style });
+}
+
+export function saveLastDifficulty(diff: Difficulty): Prefs {
+  return savePrefs({ lastDifficulty: diff });
 }
 
 export function loadStats(): Stats {
+  if (typeof localStorage === 'undefined') return { played: 0, wins: 0, bestAttempts: null };
   try {
-    const raw = localStorage.getItem(KEYS.stats);
+    const raw = localStorage.getItem(STATS_STORAGE_KEY);
     if (!raw) return { played: 0, wins: 0, bestAttempts: null };
     const parsed = JSON.parse(raw) as Partial<Stats>;
     return {
-      played: typeof parsed.played === 'number' ? parsed.played : 0,
-      wins: typeof parsed.wins === 'number' ? parsed.wins : 0,
-      bestAttempts: typeof parsed.bestAttempts === 'number' ? parsed.bestAttempts : null,
+      played:
+        typeof parsed.played === 'number' && Number.isFinite(parsed.played) && parsed.played >= 0
+          ? Math.floor(parsed.played)
+          : 0,
+      wins:
+        typeof parsed.wins === 'number' && Number.isFinite(parsed.wins) && parsed.wins >= 0
+          ? Math.floor(parsed.wins)
+          : 0,
+      bestAttempts:
+        typeof parsed.bestAttempts === 'number' &&
+        Number.isFinite(parsed.bestAttempts) &&
+        parsed.bestAttempts > 0
+          ? Math.floor(parsed.bestAttempts)
+          : null,
     };
   } catch {
     return { played: 0, wins: 0, bestAttempts: null };
@@ -147,14 +243,15 @@ export function recordMatch(won: boolean, attempts?: number): void {
     played: cur.played + 1,
     wins: cur.wins + (won ? 1 : 0),
     bestAttempts:
-      won && typeof attempts === 'number' && attempts > 0
+      won && typeof attempts === 'number' && Number.isFinite(attempts) && attempts > 0
         ? cur.bestAttempts === null
-          ? attempts
-          : Math.min(cur.bestAttempts, attempts)
+          ? Math.floor(attempts)
+          : Math.min(cur.bestAttempts, Math.floor(attempts))
         : cur.bestAttempts,
   };
+  if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(KEYS.stats, JSON.stringify(next));
+    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage errors.
   }
@@ -162,12 +259,45 @@ export function recordMatch(won: boolean, attempts?: number): void {
 
 export function resetAllLocalData(): void {
   prefsCache = null;
-  try {
-    Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // Ignore storage errors.
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(SETTINGS_STORAGE_KEY);
+      localStorage.removeItem(STATS_STORAGE_KEY);
+      Object.values(LEGACY_KEYS).forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors.
+    }
   }
   applyReducedMotion(false);
+}
+
+/**
+ * Subscribe to settings/stats changes made in other browser tabs.
+ * Automatically invalidates the in-memory cache before firing `callback`.
+ */
+export function onPrefsStorageChange(callback: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => {};
+  }
+  const handler = (event: StorageEvent) => {
+    if (event.key === null || TRACKED_STORAGE_KEYS.has(event.key)) {
+      prefsCache = null;
+      applyReducedMotion();
+      callback();
+    }
+  };
+  window.addEventListener('storage', handler);
+  return () => window.removeEventListener('storage', handler);
+}
+
+// Keep in-memory cache in sync across tabs even outside Setup (e.g. during a match).
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key === null || TRACKED_STORAGE_KEYS.has(event.key)) {
+      prefsCache = null;
+      applyReducedMotion();
+    }
+  });
 }
 
 const RECONNECT_KEY = 'chicken-saga:reconnect';

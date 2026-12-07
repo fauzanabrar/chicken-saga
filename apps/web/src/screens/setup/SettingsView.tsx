@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Prefs, Stats } from '../../utils/prefs.js';
+import { EggPipSprite } from '../../assets/sprites.js';
+import type { IndicatorStyle, Prefs, Stats } from '../../utils/prefs.js';
 
 export function SettingsView({
   prefs,
@@ -7,6 +8,7 @@ export function SettingsView({
   onToggleSound,
   onToggleKeyboard,
   onToggleReducedMotion,
+  onChangeIndicator,
   onResetData,
   onBack,
 }: {
@@ -15,6 +17,7 @@ export function SettingsView({
   onToggleSound: () => void;
   onToggleKeyboard: () => void;
   onToggleReducedMotion: () => void;
+  onChangeIndicator: (style: IndicatorStyle) => void;
   onResetData: () => void;
   onBack: () => void;
 }) {
@@ -62,6 +65,45 @@ export function SettingsView({
           </div>
 
           <div className="settings-list">
+            <div className="setting-row setting-row--stack">
+              <div>
+                <div className="setting-row__title">🎯 Gaya Indikator Petunjuk</div>
+                <div className="setting-row__desc">
+                  Pilih ikon telur (dengan retak) atau angka tepat &amp; salah slot saja
+                </div>
+              </div>
+              <div className="indchoices" role="radiogroup" aria-label="Gaya indikator petunjuk">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.indicator === 'eggs'}
+                  className={`indchoice ${prefs.indicator === 'eggs' ? 'indchoice--on' : ''}`}
+                  onClick={() => onChangeIndicator('eggs')}
+                >
+                  <span className="indchoice__preview" aria-hidden="true">
+                    <EggPipSprite kind="green" size={12} />
+                    <EggPipSprite kind="yellow" size={12} />
+                    <EggPipSprite kind="none" size={12} />
+                  </span>
+                  <span className="indchoice__label">Telur</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.indicator === 'numbers'}
+                  className={`indchoice ${prefs.indicator === 'numbers' ? 'indchoice--on' : ''}`}
+                  onClick={() => onChangeIndicator('numbers')}
+                >
+                  <span className="indchoice__preview" aria-hidden="true">
+                    <span className="pip-num pip-num--green">✓ 1</span>
+                    <span className="pip-num pip-num--yellow">⇄ 2</span>
+                  </span>
+                  <span className="indchoice__label">Angka</span>
+                </button>
+              </div>
+            </div>
+
             <div className="setting-row">
               <div>
                 <div className="setting-row__title">🔊 Efek Suara</div>

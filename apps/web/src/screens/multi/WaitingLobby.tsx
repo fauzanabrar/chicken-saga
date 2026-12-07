@@ -10,7 +10,7 @@ import { DiffBadgeSprite, EggPipSprite, NinjaChickSvg } from '../../assets/sprit
 import { DIFF_LABEL } from '../../components/board.js';
 import type { PlayerSnap, PuzzleSnapshot } from '../../net/useRoom.js';
 import type { DuelMode } from '../../types.js';
-import { copyToClipboard, sfx } from '../../utils/prefs.js';
+import { copyToClipboard, sfx, type IndicatorStyle } from '../../utils/prefs.js';
 import { MultiHud } from './MultiHud.js';
 
 export function WaitingLobby({
@@ -24,6 +24,7 @@ export function WaitingLobby({
   paletteLength,
   allPlayers,
   me,
+  indicator = 'eggs',
   error,
   onSend,
   onExit,
@@ -38,6 +39,7 @@ export function WaitingLobby({
   paletteLength: number;
   allPlayers: PlayerSnap[];
   me: PlayerSnap | undefined;
+  indicator?: IndicatorStyle;
   error: string;
   onSend: (type: string, payload: unknown) => void;
   onExit: () => void;
@@ -300,15 +302,28 @@ export function WaitingLobby({
               </div>
 
               <div className="orbkey orbkey--sep">
-                <span className="orbkey__item">
-                  <EggPipSprite kind="green" size={13} /> Tepat
-                </span>
-                <span className="orbkey__item">
-                  <EggPipSprite kind="yellow" size={13} /> Geser
-                </span>
-                <span className="orbkey__item">
-                  <EggPipSprite kind="none" size={13} /> Salah
-                </span>
+                {indicator === 'numbers' ? (
+                  <>
+                    <span className="orbkey__item">
+                      <span className="pip-num pip-num--green pip-num--mini" aria-hidden="true">✓</span> Tepat
+                    </span>
+                    <span className="orbkey__item">
+                      <span className="pip-num pip-num--yellow pip-num--mini" aria-hidden="true">⇄</span> Geser
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="orbkey__item">
+                      <EggPipSprite kind="green" size={13} /> Tepat
+                    </span>
+                    <span className="orbkey__item">
+                      <EggPipSprite kind="yellow" size={13} /> Geser
+                    </span>
+                    <span className="orbkey__item">
+                      <EggPipSprite kind="none" size={13} /> Salah
+                    </span>
+                  </>
+                )}
                 <span>· Tebakan boleh kembar</span>
               </div>
             </div>

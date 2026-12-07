@@ -1,7 +1,16 @@
 import { TOKENS } from '@chicken-saga/shared';
 import { EggPipSprite, TokenSprite } from '../../assets/sprites.js';
+import type { IndicatorStyle } from '../../utils/prefs.js';
 
-export function GuideView({ onBack }: { onBack: () => void }) {
+export function GuideView({
+  indicator,
+  onBack,
+}: {
+  indicator: IndicatorStyle;
+  onBack: () => void;
+}) {
+  const isNumbers = indicator === 'numbers';
+
   return (
     <div className="lobby">
       <section className="gamebox subpanel">
@@ -20,34 +29,47 @@ export function GuideView({ onBack }: { onBack: () => void }) {
             <div className="guide-box">
               <div className="guide-box__title">🎯 Cara Menebak Kode</div>
               <p>
-                Susun kombinasi segel lalu tekan <strong>CEK</strong>. Telur petunjuk di sebelah
-                kanan memberi tahu seberapa dekat tebakanmu:
+                Susun kombinasi segel lalu tekan <strong>CEK</strong>. Indikator di sebelah kanan
+                memberi tahu seberapa dekat tebakanmu (bisa diganti antara <em>Telur</em> atau{' '}
+                <em>Angka</em> di <strong>Pengaturan</strong>):
               </p>
               <div className="guide-pips">
                 <span className="guide-pips__row">
                   <span className="guide-pip-badge" aria-hidden="true">
-                    <EggPipSprite kind="green" size={14} />
+                    {isNumbers ? (
+                      <span className="pip-num pip-num--green pip-num--mini">✓ 1</span>
+                    ) : (
+                      <EggPipSprite kind="green" size={14} />
+                    )}
                   </span>
                   <span>
-                    <strong>Telur Hijau:</strong> segel &amp; posisi tepat
+                    <strong>{isNumbers ? 'Hijau (✓):' : 'Telur Hijau:'}</strong> jumlah segel &amp;
+                    posisi tepat
                   </span>
                 </span>
                 <span className="guide-pips__row">
                   <span className="guide-pip-badge" aria-hidden="true">
-                    <EggPipSprite kind="yellow" size={14} />
+                    {isNumbers ? (
+                      <span className="pip-num pip-num--yellow pip-num--mini">⇄ 1</span>
+                    ) : (
+                      <EggPipSprite kind="yellow" size={14} />
+                    )}
                   </span>
                   <span>
-                    <strong>Telur Kuning:</strong> segel benar, salah slot
+                    <strong>{isNumbers ? 'Kuning (⇄):' : 'Telur Kuning:'}</strong> jumlah segel
+                    benar, salah slot
                   </span>
                 </span>
-                <span className="guide-pips__row">
-                  <span className="guide-pip-badge" aria-hidden="true">
-                    <EggPipSprite kind="none" size={14} />
+                {!isNumbers && (
+                  <span className="guide-pips__row">
+                    <span className="guide-pip-badge" aria-hidden="true">
+                      <EggPipSprite kind="none" size={14} />
+                    </span>
+                    <span>
+                      <strong>Telur Retak:</strong> tidak ada di kode
+                    </span>
                   </span>
-                  <span>
-                    <strong>Telur Retak:</strong> tidak ada di kode
-                  </span>
-                </span>
+                )}
               </div>
             </div>
 

@@ -32,6 +32,7 @@ function nextEmptyAfter(arr: (string | null)[], from: number): number {
 /**
  * Shared row-editing state for both guess rows and Adu Silang secret setup:
  * supports targeted slot selection, backspace, clear-all, and keyboard input.
+ * Callbacks keep stable identities so SealPalette doesn't re-render on each slot change.
  */
 export function useGuessInput({
   slots,
@@ -56,50 +57,70 @@ export function useGuessInput({
   const rowFull = current.every((c) => c !== null);
   const hasAny = current.some((c) => c !== null);
 
-  const place = useCallback(
-    (tokenId: string) => {
-      if (!enabled) return;
-      if (enforceDistinct && current.includes(tokenId)) return;
+  const stateRef = useRef({
+    current,
+    cursor,
+    rowFull,
+    hasAny,
+    enabled,
+    enforceDistinct,
+    paletteIds,
+    slots,
+    onSubmit,
+  });
+  stateRef.current = {
+    current,
+    cursor,
+    rowFull,
+    hasAny,
+    enabled,
+    enforceDistinct,
+    paletteIds,
+    slots,
+    onSubmit,
+  };
 
-      const targetIdx = current[cursor] === null ? cursor : current.indexOf(null);
-      if (targetIdx === -1) return;
+  const place = useCallback((tokenId: string) => {
+    const st = stateRef.current;
+    if (!st.enabled) return;
+    if (st.enforceDistinct && st.current.includes(tokenId)) return;
 
-      const next = [...current];
-      next[targetIdx] = tokenId;
+    const targetIdx = st.current[st.cursor] === null ? st.cursor : st.current.indexOf(null);
+    if (targetIdx === -1) return;
+
+    const next = [...st.current];
+    next[targetIdx] = tokenId;
+    setCurrent(next);
+    setCursor(nextEmptyAfter(next, targetIdx));
+    sfx.place();
+  }, []);
+
+  const selectSlot = useCallback((index: number) => {
+    const st = stateRef.current;
+    if (!st.enabled) return;
+    if (st.current[index] !== null) {
+      const next = [...st.current];
+      next[index] = null;
       setCurrent(next);
-      setCursor(nextEmptyAfter(next, targetIdx));
-      sfx.place();
-    },
-    [enabled, enforceDistinct, current, cursor],
-  );
-
-  const selectSlot = useCallback(
-    (index: number) => {
-      if (!enabled) return;
-      if (current[index] !== null) {
-        const next = [...current];
-        next[index] = null;
-        setCurrent(next);
-        sfx.clear();
-      }
-      setCursor(index);
-    },
-    [enabled, current],
-  );
+      sfx.clear();
+    }
+    setCursor(index);
+  }, []);
 
   const backspace = useCallback(() => {
-    if (!enabled) return;
-    if (current[cursor] !== null) {
-      const next = [...current];
-      next[cursor] = null;
+    const st = stateRef.current;
+    if (!st.enabled) return;
+    if (st.current[st.cursor] !== null) {
+      const next = [...st.current];
+      next[st.cursor] = null;
       setCurrent(next);
       sfx.clear();
       return;
     }
-    for (let offset = 1; offset <= current.length; offset++) {
-      const idx = (cursor - offset + current.length) % current.length;
-      if (current[idx] !== null) {
-        const next = [...current];
+    for (let offset = 1; offset <= st.current.length; offset++) {
+      const idx = (st.cursor - offset + st.current.length) % st.current.length;
+      if (st.current[idx] !== null) {
+        const next = [...st.current];
         next[idx] = null;
         setCurrent(next);
         setCursor(idx);
@@ -107,36 +128,18 @@ export function useGuessInput({
         return;
       }
     }
-  }, [enabled, current, cursor]);
+  }, []);
 
   const submit = useCallback(() => {
-    if (!enabled || !rowFull) return;
+    const st = stateRef.current;
+    if (!st.enabled || !st.rowFull) return;
     sfx.submit();
-    onSubmit(current as string[]);
+    st.onSubmit(st.current as string[]);
     reset();
-  }, [enabled, rowFull, onSubmit, current, reset]);
+  }, [reset]);
 
-  // Keep latest handlers in a ref so window keydown listener is attached once while active.
-  const keyStateRef = useRef({
-    paletteIds,
-    slots,
-    hasAny,
-    rowFull,
-    place,
-    backspace,
-    reset,
-    submit,
-  });
-  keyStateRef.current = {
-    paletteIds,
-    slots,
-    hasAny,
-    rowFull,
-    place,
-    backspace,
-    reset,
-    submit,
-  };
+  const actionsRef = useRef({ place, backspace, reset, submit });
+  actionsRef.current = { place, backspace, reset, submit };
 
   useEffect(() => {
     if (!enabled || !keyboardEnabled) return;
@@ -145,26 +148,27 @@ export function useGuessInput({
       const active = document.activeElement;
       if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
 
-      const st = keyStateRef.current;
+      const st = stateRef.current;
+      const act = actionsRef.current;
 
       if (e.key >= '1' && e.key <= '9') {
         const idx = Number(e.key) - 1;
         if (idx < st.paletteIds.length) {
           e.preventDefault();
-          st.place(st.paletteIds[idx]);
+          act.place(st.paletteIds[idx]);
         }
         return;
       }
       if (e.key === 'Backspace') {
         e.preventDefault();
-        st.backspace();
+        act.backspace();
         return;
       }
       if (e.key === 'Escape') {
         if (st.hasAny) {
           e.preventDefault();
           sfx.clear();
-          st.reset();
+          act.reset();
         }
         return;
       }
@@ -181,7 +185,7 @@ export function useGuessInput({
       if (e.key === 'Enter' && st.rowFull) {
         if (active instanceof HTMLButtonElement && !active.classList.contains('submit')) return;
         e.preventDefault();
-        st.submit();
+        act.submit();
       }
     };
 

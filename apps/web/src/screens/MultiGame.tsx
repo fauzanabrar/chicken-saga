@@ -16,11 +16,12 @@ import {
   SealPalette,
   TriesCounter,
   resolveToken,
+  type GuessHistoryItem,
 } from '../components/board.js';
 import { useGuessInput } from '../components/useGuessInput.js';
 import { useRoom } from '../net/useRoom.js';
 import type { DuelMode, GameSession } from '../types.js';
-import { recordMatch, sfx } from '../utils/prefs.js';
+import { loadPrefs, recordMatch, sfx } from '../utils/prefs.js';
 import { ConnectionGate } from './multi/ConnectionGate.js';
 import { CountdownView } from './multi/CountdownView.js';
 import { CrossSetupView } from './multi/CrossSetupView.js';
@@ -48,9 +49,14 @@ export function MultiGame({ session, onExit }: Props) {
 
   const [lockedSecret, setLockedSecret] = useState<string[] | null>(null);
   const [dismissedResult, setDismissedResult] = useState(false);
+  const [indicator] = useState(() => loadPrefs().indicator);
   const recordedRef = useRef(false);
   const prevPhaseRef = useRef<string | undefined>(undefined);
   const prevHistoryLenRef = useRef<number | null>(null);
+  const myHistoryCacheRef = useRef<{ key: string; rows: GuessHistoryItem[] }>({
+    key: '',
+    rows: [],
+  });
 
   const paletteKey = s?.palette?.length ? s.palette.join('|') : '';
   const paletteIds = useMemo(
@@ -113,7 +119,29 @@ export function MultiGame({ session, onExit }: Props) {
     }
   }, [phase, room.error, me?.ready]);
 
-  const myHistoryCount = me?.history.length ?? 0;
+  const myHistoryKey = (me?.history ?? [])
+    .map((h) => `${h.seals.join(',')}:${h.green}:${h.yellow}`)
+    .join('|');
+  if (myHistoryCacheRef.current.key !== myHistoryKey) {
+    myHistoryCacheRef.current = {
+      key: myHistoryKey,
+      rows: me?.history ?? [],
+    };
+  }
+  const myRows = myHistoryCacheRef.current.rows;
+  const myHistoryCount = myRows.length;
+
+  const emptyPrompt = useMemo(
+    () =>
+      activeMode === 'cross' && me?.targetName ? (
+        <>
+          Pecahkan {slots} segel buatan <strong>{me.targetName}</strong> lebih cepat dari pemain lain!
+        </>
+      ) : (
+        <>Pecahkan {slots} segel rahasia lebih cepat dari pemain lain!</>
+      ),
+    [activeMode, slots, me?.targetName],
+  );
   useEffect(() => {
     if (phase !== 'playing') {
       prevHistoryLenRef.current = null;
@@ -204,6 +232,7 @@ export function MultiGame({ session, onExit }: Props) {
           paletteLength={paletteIds.length}
           allPlayers={allPlayers}
           me={me}
+          indicator={indicator}
           error={room.error}
           onSend={room.send}
           onExit={leaveAndExit}
@@ -265,7 +294,7 @@ export function MultiGame({ session, onExit }: Props) {
         ? `${winnerPlayer.name.toUpperCase()} MENANG!`
         : 'KAMU KALAH';
 
-  const lastHistory = me?.history[myHistoryCount - 1];
+  const lastHistory = myRows[myHistoryCount - 1];
   const mascotMood: MascotMood = finished
     ? isWin
       ? 'win'
@@ -281,15 +310,6 @@ export function MultiGame({ session, onExit }: Props) {
           : input.hasAny
             ? 'thinking'
             : 'idle';
-
-  const emptyPrompt =
-    activeMode === 'cross' && me?.targetName ? (
-      <>
-        Pecahkan {slots} segel buatan <strong>{me.targetName}</strong> lebih cepat dari pemain lain!
-      </>
-    ) : (
-      <>Pecahkan {slots} segel rahasia lebih cepat dari pemain lain!</>
-    );
 
   const headerTitle =
     activeMode === 'cross' && me?.targetName
@@ -335,8 +355,9 @@ export function MultiGame({ session, onExit }: Props) {
       )}
 
       <GuessHistoryStage
-        rows={me?.history ?? []}
+        rows={myRows}
         slots={slots}
+        indicator={indicator}
         mascotMood={mascotMood}
         emptyPrompt={emptyPrompt}
         headerTitle={headerTitle}
@@ -369,12 +390,12 @@ export function MultiGame({ session, onExit }: Props) {
           />
           <SealPalette tokens={paletteTokens} onPick={input.place} />
           {room.error && <div className="error error--inline">{room.error}</div>}
-          <Legend />
+          <Legend indicator={indicator} />
         </div>
       )}
 
       {!canGuess && room.error && <div className="error error--inline">{room.error}</div>}
-      {!canGuess && <Legend />}
+      {!canGuess && <Legend indicator={indicator} />}
 
       {finished && !dismissedResult && (
         <ResultOverlay
