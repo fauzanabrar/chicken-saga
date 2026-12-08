@@ -6,6 +6,34 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.hud,
+.game > .meter,
+.oppsgrid,
+.reconnect-banner,
+.banner,
+.dock,
+.gate--compact,
+.game > .error--inline {
+  flex-shrink: 0;
+}
+
+.game > .lobbybox,
+.game > .gate:not(.gate--compact) {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.game > .lobbybox > .gamebox__scroll,
+.game > .gate:not(.gate--compact) > .gamebox__scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* ---------- Top Wooden HUD ---------- */
@@ -396,6 +424,10 @@
 /* ---------- Framed Chicken-Wire Stage & Weathered Parchment Scroll ---------- */
 .stage-frame {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   padding: 9px;
   border-radius: 16px;
   background-color: var(--coop-wood-plank);
@@ -430,9 +462,13 @@
 }
 
 .stage-wire {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   border-radius: 10px;
   border: 2px solid #221107;
-  padding: 20px 10px 12px;
+  padding: 12px 10px 10px;
   box-shadow: inset 0 5px 14px rgba(10, 4, 1, 0.85);
 }
 
@@ -440,8 +476,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 6px;
-  padding: 11px 12px 12px;
+  padding: 10px 11px 10px;
   color: var(--coop-ink);
   border-radius: 12px;
 }
@@ -510,20 +548,30 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 6px;
-  padding: 4px 8px 10px;
+  gap: 5px;
+  padding: 2px 6px 6px;
 }
 .stage__empty .mascot {
-  margin-top: -32px;
+  margin-top: -20px;
   filter: drop-shadow(0 4px 8px rgba(45, 22, 8, 0.26));
 }
 .stage__empty p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--coop-ink);
   max-width: 268px;
+}
+.stage__empty .legend {
+  margin: 2px auto 0;
+  padding: 3px 10px;
+  gap: 4px 10px;
+  border-width: 1.5px;
+  font-size: 10.5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 218, 170, 0.2),
+    0 2px 5px rgba(14, 6, 2, 0.36);
 }
 
 .stage__header {
@@ -531,12 +579,12 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding-bottom: 6px;
   border-bottom: 1.5px dashed rgba(94, 56, 24, 0.3);
 }
 .stage__header .mascot {
-  margin-top: -22px;
+  margin-top: -15px;
   margin-bottom: -6px;
   margin-left: -4px;
 }
@@ -546,6 +594,7 @@
   flex-shrink: 0;
 }
 .stage__header-info {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -553,18 +602,20 @@
 }
 .stage__header-title {
   font-family: var(--font-display);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.7px;
   color: #7a4920;
-}
-.stage__header-count {
-  font-size: 12.5px;
-  font-weight: 900;
-  color: var(--coop-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.stage__header-count {
+  font-size: clamp(11px, 3vw, 12.5px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--coop-ink);
+  overflow-wrap: anywhere;
 }
 
 .stage__rows {
@@ -572,8 +623,9 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 5px;
-  max-height: clamp(170px, 32dvh, 320px);
   overflow-x: hidden;
   overflow-y: auto;
   padding: 3px 5px;
@@ -789,7 +841,7 @@
 }
 .rack__ledge {
   width: 100%;
-  height: 10px;
+  height: 6px;
   border-radius: 11px 11px 0 0;
   background: linear-gradient(180deg, #ba7843 0%, #925528 55%, #5c3114 100%);
   border-bottom: 2px solid #2b1508;
@@ -802,7 +854,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 7px;
-  padding: 8px 8px 9px;
+  padding: 6px 8px;
   border-radius: 0 0 11px 11px;
   background: radial-gradient(ellipse at 50% 25%, rgba(124, 70, 34, 0.25), rgba(28, 13, 5, 0.85));
 }
@@ -894,8 +946,8 @@
 .tablet--active[data-slots='4'] .rack__body,
 .tablet--active[data-slots='5'] .rack__body {
   flex-direction: column;
-  gap: 7px;
-  padding: 8px 9px 9px;
+  gap: 5px;
+  padding: 6px 8px;
 }
 .tablet--active[data-slots='4'] .rack__divider,
 .tablet--active[data-slots='5'] .rack__divider {
@@ -1231,6 +1283,28 @@
   font-size: 11.5px;
   font-weight: 800;
 }
+.legend--compact {
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  border-width: 1.5px;
+  font-size: 10px;
+  line-height: 1.15;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 218, 170, 0.2),
+    0 2px 5px rgba(14, 6, 2, 0.36);
+}
+.legend--compact .legend__item {
+  gap: 4px;
+}
+.legend--compact .pip-num--mini {
+  font-size: 9.5px;
+  padding: 1px 4px;
+}
 .legend__item {
   display: inline-flex;
   align-items: center;
@@ -1419,11 +1493,69 @@
   background: linear-gradient(180deg, #b5733f 0%, #875026 55%, #603314 100%);
 }
 
-/* ---------- Narrow Mobile Refinements ---------- */
+/* ---------- Short Viewport & Narrow Mobile Refinements ---------- */
+@media (max-height: 760px) {
+  .game {
+    gap: 6px;
+  }
+  .oppsgrid {
+    gap: 4px;
+  }
+  .vshud {
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+  .vshud--bar {
+    gap: 3px;
+  }
+  .vshud--bar .meter {
+    height: 6px;
+  }
+  .stage-frame {
+    padding: 7px;
+  }
+  .stage-wire {
+    padding: 10px 8px 8px;
+  }
+  .stage {
+    padding: 9px 10px;
+  }
+  .stage__empty .mascot {
+    width: 82px !important;
+    height: 82px !important;
+    margin-top: -16px;
+  }
+  .stage__header .mascot {
+    margin-top: -13px;
+  }
+  .dock {
+    gap: 6px;
+  }
+  .tray {
+    padding: 7px 8px;
+  }
+  .tray__grid {
+    gap: 4px 6px;
+  }
+  .tray__bowl {
+    margin-top: 15px;
+  }
+  .tray__sprite {
+    margin-top: -36px;
+    margin-bottom: 1px;
+  }
+  .tray__lip {
+    height: 7px;
+  }
+  .tray__legs {
+    display: none;
+  }
+}
+
 @media (max-width: 395px) {
   .tablet--active[data-slots='3'] .rack__body {
     gap: 5px;
-    padding: 7px 6px 8px;
+    padding: 6px;
   }
   .tablet--active[data-slots='3'] .nest-slot {
     width: clamp(46px, 13.8vw, 56px);

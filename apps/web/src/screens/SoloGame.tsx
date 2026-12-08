@@ -7,7 +7,6 @@ import {
   ActiveGuessRow,
   DIFF_LABEL,
   GuessHistoryStage,
-  Legend,
   ProgressMeter,
   ResultBanner,
   ResultOverlay,
@@ -170,11 +169,8 @@ export function SoloGame({ difficulty, onExit }: Props) {
             onSubmit={input.submit}
           />
           <SealPalette tokens={paletteTokens} onPick={input.place} />
-          <Legend indicator={indicator} />
         </div>
       )}
-
-      {finished && <Legend indicator={indicator} />}
 
       {finished && !dismissedResult && (
         <ResultOverlay

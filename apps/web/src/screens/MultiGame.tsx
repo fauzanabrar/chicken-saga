@@ -9,7 +9,6 @@ import { ChickenMascot, type MascotMood } from '../components/ChickenMascot.js';
 import {
   ActiveGuessRow,
   GuessHistoryStage,
-  Legend,
   ProgressMeter,
   ResultBanner,
   ResultOverlay,
@@ -390,12 +389,10 @@ export function MultiGame({ session, onExit }: Props) {
           />
           <SealPalette tokens={paletteTokens} onPick={input.place} />
           {room.error && <div className="error error--inline">{room.error}</div>}
-          <Legend indicator={indicator} />
         </div>
       )}
 
       {!canGuess && room.error && <div className="error error--inline">{room.error}</div>}
-      {!canGuess && <Legend indicator={indicator} />}
 
       {finished && !dismissedResult && (
         <ResultOverlay

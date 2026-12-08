@@ -365,6 +365,7 @@ export const GuessHistoryStage = memo(function GuessHistoryStage({
           <div className="stage__empty">
             <ChickenMascot mood={mascotMood} size="md" />
             <p>{emptyPrompt}</p>
+            <Legend indicator={indicator} />
           </div>
         )}
         {(rows.length > 0 || showBoard) && (
@@ -380,6 +381,7 @@ export const GuessHistoryStage = memo(function GuessHistoryStage({
                 <span className="stage__header-title">{headerTitle}</span>
                 <span className="stage__header-count">{headerCount}</span>
               </div>
+              <Legend indicator={indicator} compact />
             </div>
             {rows.length > 0 && (
               <div ref={rowsRef} className="stage__rows">
@@ -595,12 +597,17 @@ export const SealPalette = memo(function SealPalette({
 
 export const Legend = memo(function Legend({
   indicator = 'eggs',
+  compact = false,
 }: {
   indicator?: IndicatorStyle;
+  compact?: boolean;
 }) {
+  const cls = compact ? 'legend legend--compact' : 'legend';
+  const pipSize = compact ? 11 : 13;
+
   if (indicator === 'numbers') {
     return (
-      <div className="legend" role="note" aria-label="Keterangan petunjuk angka">
+      <div className={cls} role="note" aria-label="Keterangan petunjuk angka">
         <span className="legend__item legend__item--green">
           <span className="pip-num pip-num--green pip-num--mini" aria-hidden="true">✓</span>
           <span>Tepat</span>
@@ -614,17 +621,17 @@ export const Legend = memo(function Legend({
   }
 
   return (
-    <div className="legend" role="note" aria-label="Keterangan petunjuk telur">
+    <div className={cls} role="note" aria-label="Keterangan petunjuk telur">
       <span className="legend__item legend__item--green">
-        <EggPipSprite kind="green" size={14} />
+        <EggPipSprite kind="green" size={pipSize} />
         <span>Tepat</span>
       </span>
       <span className="legend__item legend__item--yellow">
-        <EggPipSprite kind="yellow" size={14} />
+        <EggPipSprite kind="yellow" size={pipSize} />
         <span>Salah slot</span>
       </span>
       <span className="legend__item legend__item--none">
-        <EggPipSprite kind="none" size={14} />
+        <EggPipSprite kind="none" size={pipSize} />
         <span>Meleset</span>
       </span>
     </div>
