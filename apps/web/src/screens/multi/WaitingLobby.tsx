@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   DIFFICULTIES,
   MIN_ROOM_PLAYERS,
@@ -12,6 +12,56 @@ import type { PlayerSnap, PuzzleSnapshot } from '../../net/useRoom.js';
 import type { DuelMode } from '../../types.js';
 import { copyToClipboard, sfx, type IndicatorStyle } from '../../utils/prefs.js';
 import { MultiHud } from './MultiHud.js';
+
+const SeatCard = memo(function SeatCard({
+  name,
+  isHost,
+  isMe,
+  ready,
+  connected,
+  reconnectLeft,
+}: {
+  name: string;
+  isHost: boolean;
+  isMe: boolean;
+  ready: boolean;
+  connected: boolean;
+  reconnectLeft: number;
+}) {
+  const offline = !connected;
+  return (
+    <div
+      className={[
+        'seat',
+        isMe ? 'seat--me' : '',
+        offline ? 'seat--reconnecting' : isHost ? 'seat--host' : ready ? 'seat--ready' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {(offline || isHost || ready) && (
+        <span className="seat__badge" aria-hidden="true">
+          {offline ? '📡' : isHost ? '👑' : '✅'}
+        </span>
+      )}
+      <div className="seat__basket" aria-hidden="true">
+        <NinjaChickSvg variant="head" size={26} />
+      </div>
+      <span className="seat__name">{name}</span>
+      <span className="seat__tag">
+        {offline
+          ? reconnectLeft > 0
+            ? `${reconnectLeft}d`
+            : 'PUTUS'
+          : isHost
+            ? 'HOST'
+            : ready
+              ? 'READY'
+              : 'WAIT'}
+      </span>
+    </div>
+  );
+});
 
 export function WaitingLobby({
   snapshot,
@@ -97,11 +147,9 @@ export function WaitingLobby({
       <MultiHud
         mode={activeMode}
         difficulty={activeDiff}
-        leftExtra={
-          <span className="hud__badge hud__badge--count">
-            {hasPassword ? '🔒 ' : ''}👥 {playerCount}/{snapshot.maxPlayers}
-          </span>
-        }
+        playerCount={playerCount}
+        maxPlayers={snapshot.maxPlayers}
+        hasPassword={hasPassword}
         onExit={onExit}
       />
 
@@ -122,41 +170,16 @@ export function WaitingLobby({
                   </div>
                 );
               }
-              const pIsHost = p.id === snapshot.hostId;
-              const pIsMe = p.id === sessionId;
-              const pOffline = !p.connected;
               return (
-                <div
+                <SeatCard
                   key={p.id}
-                  className={[
-                    'seat',
-                    pIsMe ? 'seat--me' : '',
-                    pOffline ? 'seat--reconnecting' : pIsHost ? 'seat--host' : p.ready ? 'seat--ready' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {(pOffline || pIsHost || p.ready) && (
-                    <span className="seat__badge" aria-hidden="true">
-                      {pOffline ? '📡' : pIsHost ? '👑' : '✅'}
-                    </span>
-                  )}
-                  <div className="seat__basket" aria-hidden="true">
-                    <NinjaChickSvg variant="head" size={26} />
-                  </div>
-                  <span className="seat__name">{p.name}</span>
-                  <span className="seat__tag">
-                    {pOffline
-                      ? p.reconnectLeft > 0
-                        ? `${p.reconnectLeft}d`
-                        : 'PUTUS'
-                      : pIsHost
-                        ? 'HOST'
-                        : p.ready
-                          ? 'READY'
-                          : 'WAIT'}
-                  </span>
-                </div>
+                  name={p.name}
+                  isHost={p.id === snapshot.hostId}
+                  isMe={p.id === sessionId}
+                  ready={p.ready}
+                  connected={p.connected}
+                  reconnectLeft={p.reconnectLeft}
+                />
               );
             })}
           </div>

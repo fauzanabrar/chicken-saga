@@ -1,6 +1,16 @@
-import { useId, type CSSProperties } from 'react';
+import { createContext, useContext, useId, type CSSProperties } from 'react';
 
 export type EggPipKind = 'green' | 'yellow' | 'none';
+
+/**
+ * Tracks whether the root `<SvgSpriteDefs />` registry is mounted so sprites can
+ * reference shared `<symbol>` definitions via `<use>` instead of duplicating `<defs>`.
+ */
+export const SpriteDefsContext = createContext(false);
+
+export function useSharedSpriteDefs(): boolean {
+  return useContext(SpriteDefsContext);
+}
 
 export interface SpriteProps {
   size?: number | string;

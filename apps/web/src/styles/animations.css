@@ -105,26 +105,13 @@
 
 @keyframes goldRowGlow {
   0% {
-    border-color: rgba(250, 204, 21, 0.95);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 252, 242, 0.9),
-      0 0 0 2px rgba(250, 204, 21, 0.5),
-      0 0 16px rgba(250, 204, 21, 0.72),
-      0 2px 0 rgba(88, 50, 20, 0.22);
+    opacity: 1;
   }
   50% {
-    border-color: rgba(245, 158, 11, 0.85);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 252, 242, 0.82),
-      0 0 0 1.5px rgba(253, 224, 71, 0.32),
-      0 0 10px rgba(250, 204, 21, 0.45),
-      0 2px 0 rgba(88, 50, 20, 0.22);
+    opacity: 0.72;
   }
   100% {
-    border-color: rgba(112, 70, 31, 0.45);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 252, 242, 0.72),
-      0 2px 0 rgba(88, 50, 20, 0.22);
+    opacity: 0;
   }
 }
 
@@ -227,26 +214,20 @@
 @keyframes pulseLow {
   0%,
   100% {
-    box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.65),
-      0 0 0 1.5px #450a0a,
-      0 0 6px rgba(239, 68, 68, 0.35);
+    opacity: 0.25;
   }
   50% {
-    box-shadow:
-      inset 0 2px 5px rgba(127, 29, 29, 0.75),
-      0 0 0 1.5px #f87171,
-      0 0 14px rgba(239, 68, 68, 0.8);
+    opacity: 1;
   }
 }
 
 @keyframes slotGlow {
   0%,
   100% {
-    filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.48));
+    opacity: 0.35;
   }
   50% {
-    filter: drop-shadow(0 0 11px rgba(253, 224, 71, 0.82));
+    opacity: 0.95;
   }
 }
 
@@ -309,6 +290,7 @@
 
 .mascot__chick {
   transform-origin: center bottom;
+  will-change: transform;
 }
 
 .mascot__tails {
@@ -630,14 +612,14 @@
   .coop-sunbeam,
   .coop-prop-chick,
   .crest__plaque-wrap,
-  .hud__tries--low,
-  .nest-slot--focus,
+  .hud__tries--low::after,
+  .nest-slot--focus::after,
   .nest-slot--filled .nest-slot__nest,
   .nest-slot__token.seal--placed .nest-slot__sprite,
   .tray__item--pressed .tray__sprite,
   .tablet--done,
   .tablet--done.tablet--shake,
-  .tablet--done.tablet--gold-glow,
+  .tablet--done.tablet--gold-glow::after,
   .pip-egg,
   .pip-egg--pop,
   .pip-num,
@@ -655,6 +637,7 @@
   .mascot__spiral,
   .mascot__loose-feather {
     animation: none !important;
+    will-change: auto !important;
   }
 
   .coop-feather {
@@ -664,20 +647,25 @@
   .particle-burst {
     display: none !important;
   }
+
+  .nest-slot--focus::after,
+  .hud__tries--low::after {
+    opacity: 0.75;
+  }
 }
 
 :root[data-reduced-motion='true'] .coop-feather,
 :root[data-reduced-motion='true'] .coop-sunbeam,
 :root[data-reduced-motion='true'] .coop-prop-chick,
 :root[data-reduced-motion='true'] .crest__plaque-wrap,
-:root[data-reduced-motion='true'] .hud__tries--low,
-:root[data-reduced-motion='true'] .nest-slot--focus,
+:root[data-reduced-motion='true'] .hud__tries--low::after,
+:root[data-reduced-motion='true'] .nest-slot--focus::after,
 :root[data-reduced-motion='true'] .nest-slot--filled .nest-slot__nest,
 :root[data-reduced-motion='true'] .nest-slot__token.seal--placed .nest-slot__sprite,
 :root[data-reduced-motion='true'] .tray__item--pressed .tray__sprite,
 :root[data-reduced-motion='true'] .tablet--done,
 :root[data-reduced-motion='true'] .tablet--done.tablet--shake,
-:root[data-reduced-motion='true'] .tablet--done.tablet--gold-glow,
+:root[data-reduced-motion='true'] .tablet--done.tablet--gold-glow::after,
 :root[data-reduced-motion='true'] .pip-egg,
 :root[data-reduced-motion='true'] .pip-egg--pop,
 :root[data-reduced-motion='true'] .pip-num,
@@ -697,10 +685,19 @@
   animation: none !important;
 }
 
+:root[data-reduced-motion='true'] .mascot__chick {
+  will-change: auto !important;
+}
+
 :root[data-reduced-motion='true'] .coop-feather {
   opacity: 0.72;
 }
 
 :root[data-reduced-motion='true'] .particle-burst {
   display: none !important;
+}
+
+:root[data-reduced-motion='true'] .nest-slot--focus::after,
+:root[data-reduced-motion='true'] .hud__tries--low::after {
+  opacity: 0.75;
 }

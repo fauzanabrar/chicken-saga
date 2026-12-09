@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
+import { SpriteDefsProvider } from './assets/sprites.js';
 import { ChickenMascot } from './components/ChickenMascot.js';
 import { CoopStage, NinjaChickSvg, StrawTuftSvg } from './components/CoopStage.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
@@ -57,7 +58,7 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <SpriteDefsProvider>
       <CoopStage />
       <div className={session ? 'app app--playing' : 'app'}>
         {!session && (
@@ -110,6 +111,6 @@ export function App() {
           )}
         </ErrorBoundary>
       </div>
-    </>
+    </SpriteDefsProvider>
   );
 }

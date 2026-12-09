@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { getToken, type Difficulty, type Token } from '@chicken-saga/shared';
 import {
   EggPipSprite,
@@ -406,7 +406,56 @@ export const GuessHistoryStage = memo(function GuessHistoryStage({
   );
 });
 
-export function ActiveGuessRow({
+const NestSlot = memo(function NestSlot({
+  index,
+  tokenId,
+  isFocused,
+  onSelectSlot,
+}: {
+  index: number;
+  tokenId: string | null;
+  isFocused: boolean;
+  onSelectSlot: (index: number) => void;
+}) {
+  const token = tokenId ? resolveToken(tokenId) : undefined;
+  return (
+    <button
+      type="button"
+      className={[
+        'nest-slot',
+        token ? 'nest-slot--filled' : 'socket',
+        isFocused ? 'nest-slot--focus socket--focus' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      title={token ? `${token.label} (Klik untuk hapus)` : `Slot ${index + 1}`}
+      aria-label={token ? `Slot ${index + 1}: ${token.label}` : `Slot ${index + 1}`}
+      onClick={() => onSelectSlot(index)}
+    >
+      <StrawNestSvg active={isFocused} className="nest-slot__nest" />
+      {token && (
+        <>
+          <ParticleBurst
+            key={`burst-${index}-${token.id}`}
+            variant="straw"
+            count={4}
+            className="particle-burst--nest"
+          />
+          <span key={`${index}-${token.id}`} className="nest-slot__token seal--placed">
+            <TokenSprite
+              id={token.id}
+              emoji={token.emoji}
+              label={token.label}
+              className="nest-slot__sprite"
+            />
+          </span>
+        </>
+      )}
+    </button>
+  );
+});
+
+export const ActiveGuessRow = memo(function ActiveGuessRow({
   current,
   cursor,
   rowFull,
@@ -433,46 +482,15 @@ export function ActiveGuessRow({
       <div className="rack__body">
         <div className="rack__slots">
           <div className="row__seals row__seals--nests">
-            {current.map((id, i) => {
-              const isFocused = cursor === i;
-              const token = id ? resolveToken(id) : undefined;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  className={[
-                    'nest-slot',
-                    token ? 'nest-slot--filled' : 'socket',
-                    isFocused ? 'nest-slot--focus socket--focus' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  title={token ? `${token.label} (Klik untuk hapus)` : `Slot ${i + 1}`}
-                  aria-label={token ? `Slot ${i + 1}: ${token.label}` : `Slot ${i + 1}`}
-                  onClick={() => onSelectSlot(i)}
-                >
-                  <StrawNestSvg active={isFocused} className="nest-slot__nest" />
-                  {token && (
-                    <>
-                      <ParticleBurst
-                        key={`burst-${i}-${token.id}`}
-                        variant="straw"
-                        count={4}
-                        className="particle-burst--nest"
-                      />
-                      <span key={`${i}-${token.id}`} className="nest-slot__token seal--placed">
-                        <TokenSprite
-                          id={token.id}
-                          emoji={token.emoji}
-                          label={token.label}
-                          className="nest-slot__sprite"
-                        />
-                      </span>
-                    </>
-                  )}
-                </button>
-              );
-            })}
+            {current.map((id, i) => (
+              <NestSlot
+                key={i}
+                index={i}
+                tokenId={id}
+                isFocused={cursor === i}
+                onSelectSlot={onSelectSlot}
+              />
+            ))}
           </div>
         </div>
         <div className="rack__divider" aria-hidden="true" />
@@ -509,7 +527,44 @@ export function ActiveGuessRow({
       </div>
     </div>
   );
-}
+});
+
+const SealPaletteItem = memo(function SealPaletteItem({
+  token,
+  used,
+  pressed,
+  onPick,
+}: {
+  token: Token;
+  used: boolean;
+  pressed: boolean;
+  onPick: (tokenId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={[
+        'tray__item',
+        used ? 'tray__item--dim' : '',
+        pressed ? 'tray__item--pressed' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      title={token.label}
+      aria-label={token.label}
+      aria-disabled={used}
+      onClick={used ? undefined : () => onPick(token.id)}
+    >
+      <span className="tray__bowl" aria-hidden="true">
+        <span className="tray__bowl-straw" />
+      </span>
+      <span className="tray__sprite">
+        <TokenSprite id={token.id} emoji={token.emoji} label={token.label} size={40} />
+      </span>
+      <span className="tray__name">{token.label}</span>
+    </button>
+  );
+});
 
 export const SealPalette = memo(function SealPalette({
   tokens,
@@ -522,33 +577,48 @@ export const SealPalette = memo(function SealPalette({
 }) {
   const [pressedId, setPressedId] = useState<string | null>(null);
   const pressTimerRef = useRef<number | null>(null);
+  const pressRafRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (pressTimerRef.current !== null) {
         window.clearTimeout(pressTimerRef.current);
       }
+      if (pressRafRef.current !== null) {
+        window.cancelAnimationFrame(pressRafRef.current);
+      }
     };
   }, []);
 
-  function handlePick(tokenId: string) {
-    if (!isReducedMotion()) {
-      if (pressTimerRef.current !== null) {
-        window.clearTimeout(pressTimerRef.current);
+  const handlePick = useCallback(
+    (tokenId: string) => {
+      if (!isReducedMotion()) {
+        if (pressTimerRef.current !== null) {
+          window.clearTimeout(pressTimerRef.current);
+        }
+        if (pressRafRef.current !== null) {
+          window.cancelAnimationFrame(pressRafRef.current);
+          pressRafRef.current = null;
+        }
+        setPressedId((prev) => {
+          if (prev === tokenId) {
+            pressRafRef.current = window.requestAnimationFrame(() => {
+              pressRafRef.current = null;
+              setPressedId(tokenId);
+            });
+            return null;
+          }
+          return tokenId;
+        });
+        pressTimerRef.current = window.setTimeout(() => {
+          setPressedId(null);
+          pressTimerRef.current = null;
+        }, 220);
       }
-      if (pressedId === tokenId) {
-        setPressedId(null);
-        window.requestAnimationFrame(() => setPressedId(tokenId));
-      } else {
-        setPressedId(tokenId);
-      }
-      pressTimerRef.current = window.setTimeout(() => {
-        setPressedId(null);
-        pressTimerRef.current = null;
-      }, 220);
-    }
-    onPick(tokenId);
-  }
+      onPick(tokenId);
+    },
+    [onPick],
+  );
 
   return (
     <div className="tray-wrap">
@@ -557,31 +627,14 @@ export const SealPalette = memo(function SealPalette({
         <div className="tray__grid">
           {tokens.map((t) => {
             const used = usedIds ? usedIds.includes(t.id) : false;
-            const pressed = !used && pressedId === t.id;
             return (
-              <button
+              <SealPaletteItem
                 key={t.id}
-                type="button"
-                className={[
-                  'tray__item',
-                  used ? 'tray__item--dim' : '',
-                  pressed ? 'tray__item--pressed' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                title={t.label}
-                aria-label={t.label}
-                aria-disabled={used}
-                onClick={used ? undefined : () => handlePick(t.id)}
-              >
-                <span className="tray__bowl" aria-hidden="true">
-                  <span className="tray__bowl-straw" />
-                </span>
-                <span className="tray__sprite">
-                  <TokenSprite id={t.id} emoji={t.emoji} label={t.label} size={40} />
-                </span>
-                <span className="tray__name">{t.label}</span>
-              </button>
+                token={t}
+                used={used}
+                pressed={!used && pressedId === t.id}
+                onPick={handlePick}
+              />
             );
           })}
         </div>

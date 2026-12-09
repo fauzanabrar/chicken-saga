@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { SwordsIconSvg } from '../../assets/sprites.js';
 import { DIFF_LABEL } from '../../components/board.js';
 import { fetchRooms, type RoomSummary } from '../../net/roomsApi.js';
@@ -12,6 +12,37 @@ function roomsSignature(list: RoomSummary[]): string {
     )
     .join('|');
 }
+
+const RoomRow = memo(function RoomRow({
+  room,
+  onSelect,
+}: {
+  room: RoomSummary;
+  onSelect: (room: RoomSummary) => void;
+}) {
+  return (
+    <div className="roomrow">
+      <div className="roomrow__info">
+        <div className="roomrow__host">
+          <span>{room.hasPassword ? '🔒' : '🔓'}</span>
+          <strong>{room.hostName}</strong>
+        </div>
+        <div className="roomrow__meta">
+          <span>{room.mode === 'race' ? '🏁 Balapan' : '⚔️ Adu Silang'}</span>
+          <span>•</span>
+          <span>{DIFF_LABEL[room.difficulty]}</span>
+          <span>•</span>
+          <span>
+            👥 {room.clients}/{room.maxClients}
+          </span>
+        </div>
+      </div>
+      <button type="button" className="roomrow__join" onClick={() => onSelect(room)}>
+        Gabung
+      </button>
+    </div>
+  );
+});
 
 export function DuelLobbyView({
   playerName,
@@ -61,10 +92,18 @@ export function DuelLobbyView({
   useEffect(() => {
     void loadRooms();
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void loadRooms(true);
     }, 3000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadRooms(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
       abortRef.current?.abort();
     };
   }, [loadRooms]);
@@ -119,30 +158,7 @@ export function DuelLobbyView({
               </div>
             ) : (
               rooms.map((r) => (
-                <div key={r.roomId} className="roomrow">
-                  <div className="roomrow__info">
-                    <div className="roomrow__host">
-                      <span>{r.hasPassword ? '🔒' : '🔓'}</span>
-                      <strong>{r.hostName}</strong>
-                    </div>
-                    <div className="roomrow__meta">
-                      <span>{r.mode === 'race' ? '🏁 Balapan' : '⚔️ Adu Silang'}</span>
-                      <span>•</span>
-                      <span>{DIFF_LABEL[r.difficulty]}</span>
-                      <span>•</span>
-                      <span>
-                        👥 {r.clients}/{r.maxClients}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="roomrow__join"
-                    onClick={() => onSelectRoom(r)}
-                  >
-                    Gabung
-                  </button>
-                </div>
+                <RoomRow key={r.roomId} room={r} onSelect={onSelectRoom} />
               ))
             )}
           </div>

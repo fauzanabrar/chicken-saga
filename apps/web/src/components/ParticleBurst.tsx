@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isReducedMotion } from '../utils/prefs.js';
 
 export type ParticleBurstVariant = 'straw' | 'sparkle' | 'feather' | 'win';
@@ -172,16 +172,30 @@ function ParticleGlyph({ kind }: { kind: ParticleKind }) {
  * Lightweight pure-DOM/CSS particle burst that self-cleans after 500–800ms
  * and automatically disables when reduced-motion is active.
  */
-export function ParticleBurst({
+export const ParticleBurst = memo(function ParticleBurst({
   burstKey = 0,
   variant = 'sparkle',
   count,
   active = true,
   className = '',
 }: ParticleBurstProps) {
-  const [particles, setParticles] = useState<ParticleSpec[]>([]);
+  const isFirstEffectRef = useRef(true);
+  const [particles, setParticles] = useState<ParticleSpec[]>(() =>
+    active && !isReducedMotion() ? buildParticles(variant, count ?? DEFAULT_COUNTS[variant]) : [],
+  );
 
   useEffect(() => {
+    // Initial particles are built lazily in useState so frame 1 renders without an extra cycle.
+    if (isFirstEffectRef.current) {
+      isFirstEffectRef.current = false;
+      if (particles.length === 0) return;
+      const maxLifetime = particles.reduce((max, p) => Math.max(max, p.dur + p.delay), 500);
+      const timer = window.setTimeout(() => {
+        setParticles([]);
+      }, maxLifetime + 40);
+      return () => window.clearTimeout(timer);
+    }
+
     if (!active || isReducedMotion()) {
       setParticles([]);
       return;
@@ -199,6 +213,7 @@ export function ParticleBurst({
     return () => {
       window.clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, burstKey, variant, count]);
 
   if (particles.length === 0 || isReducedMotion()) {
@@ -228,4 +243,4 @@ export function ParticleBurst({
       })}
     </span>
   );
-}
+});

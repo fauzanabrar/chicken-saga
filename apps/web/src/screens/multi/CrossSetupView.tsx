@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Difficulty, Token } from '@chicken-saga/shared';
 import { NinjaChickSvg } from '../../assets/sprites.js';
 import { ChickenMascot } from '../../components/ChickenMascot.js';
@@ -12,6 +13,33 @@ import type { PlayerSnap } from '../../net/useRoom.js';
 import type { DuelMode } from '../../types.js';
 import { MultiHud } from './MultiHud.js';
 import { ReconnectNoticeBanner } from './OpponentsPanel.js';
+
+const CrossOpponentCard = memo(function CrossOpponentCard({
+  name,
+  connected,
+  reconnectLeft,
+  ready,
+}: {
+  name: string;
+  connected: boolean;
+  reconnectLeft: number;
+  ready: boolean;
+}) {
+  const offline = !connected;
+  return (
+    <div className="vshud">
+      <span className="vshud__name">
+        <NinjaChickSvg variant="head" size={18} />
+        <span className="vshud__name-text">{name}</span>
+      </span>
+      <span
+        className={`vshud__status ${offline ? 'vshud__status--warn' : ready ? 'vshud__status--ok' : ''}`}
+      >
+        {offline ? `📡 ${reconnectLeft}d` : ready ? '✅ Siap' : '⏳ Menyusun…'}
+      </span>
+    </div>
+  );
+});
 
 export function CrossSetupView({
   mode,
@@ -44,26 +72,15 @@ export function CrossSetupView({
 
       {opponents.length > 0 && (
         <div className={`oppsgrid ${opponents.length === 1 ? 'oppsgrid--single' : ''}`}>
-          {opponents.map((opp) => {
-            const offline = !opp.connected;
-            return (
-              <div key={opp.id} className="vshud">
-                <span className="vshud__name">
-                  <NinjaChickSvg variant="head" size={18} />
-                  <span className="vshud__name-text">{opp.name}</span>
-                </span>
-                <span
-                  className={`vshud__status ${offline ? 'vshud__status--warn' : opp.ready ? 'vshud__status--ok' : ''}`}
-                >
-                  {offline
-                    ? `📡 ${opp.reconnectLeft}d`
-                    : opp.ready
-                      ? '✅ Siap'
-                      : '⏳ Menyusun…'}
-                </span>
-              </div>
-            );
-          })}
+          {opponents.map((opp) => (
+            <CrossOpponentCard
+              key={opp.id}
+              name={opp.name}
+              connected={opp.connected}
+              reconnectLeft={opp.reconnectLeft}
+              ready={opp.ready}
+            />
+          ))}
         </div>
       )}
 

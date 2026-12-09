@@ -1,84 +1,70 @@
 import { memo } from 'react';
 import {
+  useSharedSpriteDefs,
   useSpriteUid,
+  type EggPipKind,
   type EggPipSpriteProps,
   type NinjaChickSvgProps,
   type SpriteProps,
   type StrawNestSvgProps,
 } from './types.js';
 
-/**
- * Feedback indicator egg sprite (lightweight without heavy per-pip SVG filters):
- * - `green` (Tepat): glossy glowing emerald egg
- * - `yellow` (Salah slot): glossy golden-yellow egg
- * - `none` (Meleset): dark stone-gray egg with fine cracks
- */
-export const EggPipSprite = memo(function EggPipSprite({
-  kind,
-  size = 18,
-  className,
-  style,
-}: EggPipSpriteProps) {
-  const uid = useSpriteUid(`pip-${kind}`);
-  const aspectH = typeof size === 'number' ? Math.round(size * 1.18) : size;
-
+export function EggPipDefs({ kind, prefix }: { kind: EggPipKind; prefix: string }) {
   const isGreen = kind === 'green';
   const isYellow = kind === 'yellow';
-
   const auraColor = isGreen ? '#34d399' : isYellow ? '#fde047' : 'transparent';
+
+  return (
+    <>
+      {(isGreen || isYellow) && (
+        <radialGradient id={`${prefix}-aura`} cx="50%" cy="52%" r="50%">
+          <stop offset="20%" stopColor={auraColor} stopOpacity="0.65" />
+          <stop offset="100%" stopColor={auraColor} stopOpacity="0" />
+        </radialGradient>
+      )}
+
+      {isGreen && (
+        <radialGradient id={`${prefix}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
+          <stop offset="0%" stopColor="#ecfdf5" />
+          <stop offset="28%" stopColor="#6ee7b7" />
+          <stop offset="65%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#047857" />
+        </radialGradient>
+      )}
+
+      {isYellow && (
+        <radialGradient id={`${prefix}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
+          <stop offset="0%" stopColor="#fefce8" />
+          <stop offset="28%" stopColor="#fef08a" />
+          <stop offset="65%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#b45309" />
+        </radialGradient>
+      )}
+
+      {!isGreen && !isYellow && (
+        <radialGradient id={`${prefix}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
+          <stop offset="0%" stopColor="#cbd5e1" />
+          <stop offset="30%" stopColor="#64748b" />
+          <stop offset="70%" stopColor="#334155" />
+          <stop offset="100%" stopColor="#1e293b" />
+        </radialGradient>
+      )}
+    </>
+  );
+}
+
+export function EggPipShapes({ kind, prefix }: { kind: EggPipKind; prefix: string }) {
+  const isGreen = kind === 'green';
+  const isYellow = kind === 'yellow';
   const strokeColor = isGreen ? '#064e3b' : isYellow ? '#78350f' : '#0f172a';
 
   return (
-    <svg
-      viewBox="0 0 32 38"
-      width={size}
-      height={aspectH}
-      className={className}
-      style={style}
-      aria-hidden="true"
-    >
-      <defs>
-        {(isGreen || isYellow) && (
-          <radialGradient id={`${uid}-aura`} cx="50%" cy="52%" r="50%">
-            <stop offset="20%" stopColor={auraColor} stopOpacity="0.65" />
-            <stop offset="100%" stopColor={auraColor} stopOpacity="0" />
-          </radialGradient>
-        )}
-
-        {isGreen && (
-          <radialGradient id={`${uid}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
-            <stop offset="0%" stopColor="#ecfdf5" />
-            <stop offset="28%" stopColor="#6ee7b7" />
-            <stop offset="65%" stopColor="#10b981" />
-            <stop offset="100%" stopColor="#047857" />
-          </radialGradient>
-        )}
-
-        {isYellow && (
-          <radialGradient id={`${uid}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
-            <stop offset="0%" stopColor="#fefce8" />
-            <stop offset="28%" stopColor="#fef08a" />
-            <stop offset="65%" stopColor="#f59e0b" />
-            <stop offset="100%" stopColor="#b45309" />
-          </radialGradient>
-        )}
-
-        {!isGreen && !isYellow && (
-          <radialGradient id={`${uid}-egg`} cx="36%" cy="30%" r="68%" fx="32%" fy="25%">
-            <stop offset="0%" stopColor="#cbd5e1" />
-            <stop offset="30%" stopColor="#64748b" />
-            <stop offset="70%" stopColor="#334155" />
-            <stop offset="100%" stopColor="#1e293b" />
-          </radialGradient>
-        )}
-      </defs>
-
-      {(isGreen || isYellow) && <circle cx="16" cy="19.5" r="15" fill={`url(#${uid}-aura)`} />}
-
+    <>
+      {(isGreen || isYellow) && <circle cx="16" cy="19.5" r="15" fill={`url(#${prefix}-aura)`} />}
       <g>
         <path
           d="M16 4.5 C22.5 4.5, 27 14, 27 22.5 C27 29.5, 22.2 34, 16 34 C9.8 34, 5 29.5, 5 22.5 C5 14, 9.5 4.5, 16 4.5 Z"
-          fill={`url(#${uid}-egg)`}
+          fill={`url(#${prefix}-egg)`}
           stroke={strokeColor}
           strokeWidth="1.6"
         />
@@ -132,60 +118,89 @@ export const EggPipSprite = memo(function EggPipSprite({
           </>
         )}
       </g>
+    </>
+  );
+}
+
+/**
+ * Feedback indicator egg sprite (lightweight without heavy per-pip SVG filters):
+ * - `green` (Tepat): glossy glowing emerald egg
+ * - `yellow` (Salah slot): glossy golden-yellow egg
+ * - `none` (Meleset): dark stone-gray egg with fine cracks
+ */
+export const EggPipSprite = memo(function EggPipSprite({
+  kind,
+  size = 18,
+  className,
+  style,
+}: EggPipSpriteProps) {
+  const shared = useSharedSpriteDefs();
+  const uid = useSpriteUid(`pip-${kind}`);
+  const aspectH = typeof size === 'number' ? Math.round(size * 1.18) : size;
+
+  return (
+    <svg
+      viewBox="0 0 32 38"
+      width={size}
+      height={aspectH}
+      className={className}
+      style={style}
+      aria-hidden="true"
+    >
+      {shared ? (
+        <use href={`#cs-pip-${kind}`} width="32" height="38" />
+      ) : (
+        <>
+          <defs>
+            <EggPipDefs kind={kind} prefix={uid} />
+          </defs>
+          <EggPipShapes kind={kind} prefix={uid} />
+        </>
+      )}
     </svg>
   );
 });
 
-/**
- * Wooden-rimmed golden straw nest slot in normal or active (warm yellow glow) state.
- */
-export const StrawNestSvg = memo(function StrawNestSvg({
-  active = false,
-  className,
-  width = 108,
-  height = 82,
-}: StrawNestSvgProps) {
-  const uid = useSpriteUid('nest');
+export function StrawNestDefs({ prefix }: { prefix: string }) {
   return (
-    <svg
-      viewBox="0 0 120 92"
-      width={width}
-      height={height}
-      className={className}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`${uid}-wood`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#6e3e1f" />
-          <stop offset="28%" stopColor="#9a5c2e" />
-          <stop offset="68%" stopColor="#7a4522" />
-          <stop offset="100%" stopColor="#4c2913" />
-        </linearGradient>
-        <linearGradient id={`${uid}-straw`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={active ? '#fff7bd' : '#fae28a'} />
-          <stop offset="52%" stopColor="#f4c553" />
-          <stop offset="100%" stopColor="#b97718" />
-        </linearGradient>
-        <radialGradient id={`${uid}-hollow`} cx="50%" cy="46%" r="54%">
-          <stop offset="0%" stopColor={active ? '#7a4716' : '#583112'} />
-          <stop offset="68%" stopColor="#351b09" />
-          <stop offset="100%" stopColor="#1b0c03" />
-        </radialGradient>
-        <radialGradient id={`${uid}-aura`} cx="50%" cy="48%" r="50%">
-          <stop offset="28%" stopColor="#fde047" stopOpacity="0.65" />
-          <stop offset="68%" stopColor="#facc15" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
-        </radialGradient>
-      </defs>
+    <>
+      <linearGradient id={`${prefix}-wood`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor="#6e3e1f" />
+        <stop offset="28%" stopColor="#9a5c2e" />
+        <stop offset="68%" stopColor="#7a4522" />
+        <stop offset="100%" stopColor="#4c2913" />
+      </linearGradient>
+      <linearGradient id={`${prefix}-straw`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#fae28a" />
+        <stop offset="52%" stopColor="#f4c553" />
+        <stop offset="100%" stopColor="#b97718" />
+      </linearGradient>
+      <radialGradient id={`${prefix}-hollow`} cx="50%" cy="46%" r="54%">
+        <stop offset="0%" stopColor="#583112" />
+        <stop offset="68%" stopColor="#351b09" />
+        <stop offset="100%" stopColor="#1b0c03" />
+      </radialGradient>
+      <radialGradient id={`${prefix}-aura`} cx="50%" cy="48%" r="50%">
+        <stop offset="28%" stopColor="#fde047" stopOpacity="0.65" />
+        <stop offset="68%" stopColor="#facc15" stopOpacity="0.28" />
+        <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
+      </radialGradient>
+    </>
+  );
+}
 
-      {active && <ellipse cx="60" cy="48" rx="58" ry="38" fill={`url(#${uid}-aura)`} />}
+export function StrawNestAuraShape({ prefix }: { prefix: string }) {
+  return <ellipse cx="60" cy="48" rx="58" ry="38" fill={`url(#${prefix}-aura)`} />;
+}
 
+export function StrawNestBaseShapes({ prefix }: { prefix: string }) {
+  return (
+    <>
       <ellipse cx="60" cy="80" rx="44" ry="8" fill="#1e0d04" opacity="0.34" />
-
       <g>
         <path
           d="M15 52 L105 52 L98 76 Q60 85 22 76 Z"
-          fill={`url(#${uid}-wood)`}
+          fill={`url(#${prefix}-wood)`}
           stroke="#2c1507"
           strokeWidth="2.2"
           strokeLinejoin="round"
@@ -207,7 +222,7 @@ export const StrawNestSvg = memo(function StrawNestSvg({
 
         <path
           d="M12 48 L4 41 L14 39 L8 31 L20 33 L18 23 L30 28 L34 19 L45 26 L53 18 L60 25 L67 18 L75 26 L86 19 L90 28 L102 23 L100 33 L112 31 L106 39 L116 41 L108 48 Z"
-          fill={`url(#${uid}-straw)`}
+          fill={`url(#${prefix}-straw)`}
           stroke="#4b290b"
           strokeWidth="2"
           strokeLinejoin="round"
@@ -218,14 +233,14 @@ export const StrawNestSvg = memo(function StrawNestSvg({
           cy="45"
           rx="36"
           ry="13.5"
-          fill={`url(#${uid}-hollow)`}
+          fill={`url(#${prefix}-hollow)`}
           stroke="#5e3610"
           strokeWidth="1.6"
         />
 
         <path
           d="M10 47 L2 52 L15 53 L11 60 L25 57 L27 65 L40 60 L48 67 L60 61 L72 67 L80 60 L93 65 L95 57 L109 60 L105 53 L118 52 L110 47 Q96 58 60 59 Q24 58 10 47 Z"
-          fill={`url(#${uid}-straw)`}
+          fill={`url(#${prefix}-straw)`}
           stroke="#4b290b"
           strokeWidth="2"
           strokeLinejoin="round"
@@ -234,29 +249,266 @@ export const StrawNestSvg = memo(function StrawNestSvg({
         <path
           d="M20 38 L29 33 M39 27 L47 23 M73 23 L81 27 M91 33 L100 38 M26 55 L37 59 M51 60 L69 60 M83 59 L94 55"
           fill="none"
-          stroke={active ? '#fffde0' : '#fef2b6'}
+          stroke="#fef2b6"
           strokeWidth="1.7"
           strokeLinecap="round"
           opacity="0.88"
         />
-
-        {active && (
-          <rect
-            x="9"
-            y="14"
-            width="102"
-            height="68"
-            rx="18"
-            fill="none"
-            stroke="#fde047"
-            strokeWidth="2.4"
-            opacity="0.82"
-          />
-        )}
       </g>
+    </>
+  );
+}
+
+export function StrawNestRingShape() {
+  return (
+    <rect
+      x="9"
+      y="14"
+      width="102"
+      height="68"
+      rx="18"
+      fill="none"
+      stroke="#fde047"
+      strokeWidth="2.4"
+      opacity="0.86"
+    />
+  );
+}
+
+/**
+ * Wooden-rimmed golden straw nest slot in normal or active (warm yellow glow) state.
+ * Uses static `<defs>` so cursor changes never regenerate gradients.
+ */
+export const StrawNestSvg = memo(function StrawNestSvg({
+  active = false,
+  className,
+  width = 108,
+  height = 82,
+}: StrawNestSvgProps) {
+  const shared = useSharedSpriteDefs();
+  const uid = useSpriteUid('nest');
+
+  if (shared) {
+    return (
+      <svg
+        viewBox="0 0 120 92"
+        width={width}
+        height={height}
+        className={className}
+        aria-hidden="true"
+      >
+        {active && <use href="#cs-nest-aura" width="120" height="92" />}
+        <use href="#cs-nest-base" width="120" height="92" />
+        {active && <use href="#cs-nest-ring" width="120" height="92" />}
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 120 92"
+      width={width}
+      height={height}
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <StrawNestDefs prefix={uid} />
+      </defs>
+      {active && <StrawNestAuraShape prefix={uid} />}
+      <StrawNestBaseShapes prefix={uid} />
+      {active && <StrawNestRingShape />}
     </svg>
   );
 });
+
+export function NinjaChickDefs({ prefix }: { prefix: string }) {
+  return (
+    <>
+      <radialGradient id={`${prefix}-comb`} cx="40%" cy="32%" r="65%">
+        <stop offset="0%" stopColor="#fda4af" />
+        <stop offset="35%" stopColor="#f43f5e" />
+        <stop offset="72%" stopColor="#e11d48" />
+        <stop offset="100%" stopColor="#881337" />
+      </radialGradient>
+      <radialGradient id={`${prefix}-face`} cx="44%" cy="34%" r="66%">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="60%" stopColor="#fff7ea" />
+        <stop offset="100%" stopColor="#e8cda6" />
+      </radialGradient>
+      <linearGradient id={`${prefix}-cloth`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#475569" />
+        <stop offset="38%" stopColor="#1e2430" />
+        <stop offset="100%" stopColor="#0b0e14" />
+      </linearGradient>
+      <radialGradient id={`${prefix}-body`} cx="42%" cy="28%" r="68%">
+        <stop offset="0%" stopColor="#3b4254" />
+        <stop offset="55%" stopColor="#1f2430" />
+        <stop offset="100%" stopColor="#0d1017" />
+      </radialGradient>
+      <linearGradient id={`${prefix}-beak`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#fde047" />
+        <stop offset="45%" stopColor="#fb923c" />
+        <stop offset="100%" stopColor="#c2410c" />
+      </linearGradient>
+      <radialGradient id={`${prefix}-cheek`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#fb7185" stopOpacity="0.72" />
+        <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${prefix}-clasp`} cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stopColor="#fef9c3" />
+        <stop offset="55%" stopColor="#f4c553" />
+        <stop offset="100%" stopColor="#b45309" />
+      </radialGradient>
+    </>
+  );
+}
+
+export function NinjaChickShapes({
+  variant,
+  prefix,
+}: {
+  variant: 'head' | 'peeking';
+  prefix: string;
+}) {
+  return (
+    <>
+      <path
+        d="M41 24 C39 12, 48 9.5, 50.5 18 C52.5 8.5, 62 11, 59.5 20.5 C66 15.5, 71 21, 63.5 27 Z"
+        fill={`url(#${prefix}-comb)`}
+        stroke="#3b160d"
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M45 18.5 C47.5 14, 52.5 14, 55.5 17.5"
+        fill="none"
+        stroke="#ffe4e6"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+
+      <path
+        d="M71 34 C83 29.5, 91.5 32.5, 95.5 39 C88 41.2, 81 40.2, 72.5 41.2 Z"
+        fill={`url(#${prefix}-cloth)`}
+        stroke="#090c12"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M71 39.5 C81 42.2, 88 46.5, 91.5 52.5 C83 51.5, 77 48.5, 69.5 44.5 Z"
+        fill={`url(#${prefix}-cloth)`}
+        stroke="#090c12"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+
+      {variant === 'peeking' && (
+        <g>
+          <path
+            d="M20 89 C20 65.5, 32.5 57, 50 57 C67.5 57, 80 65.5, 80 89 Z"
+            fill={`url(#${prefix}-body)`}
+            stroke="#0c0f15"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M24 76 C26 65, 34 61, 41 60"
+            fill="none"
+            stroke="#64748b"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+          <path
+            d="M32 64 Q50 75 68 64"
+            fill="none"
+            stroke="#475569"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="50"
+            cy="75.5"
+            r="3.8"
+            fill={`url(#${prefix}-clasp)`}
+            stroke="#3b2010"
+            strokeWidth="1.3"
+          />
+          <circle cx="49" cy="74.4" r="1.1" fill="#ffffff" opacity="0.85" />
+        </g>
+      )}
+
+      <ellipse
+        cx="49"
+        cy={variant === 'head' ? 54 : 46}
+        rx="26"
+        ry="24"
+        fill={`url(#${prefix}-face)`}
+        stroke="#3b2010"
+        strokeWidth="2.5"
+      />
+      <path
+        d={
+          variant === 'head'
+            ? 'M26 58 C30 71, 68 71, 72 58 C65 65.5, 33 65.5, 26 58 Z'
+            : 'M26 50 C30 63, 68 63, 72 50 C65 57.5, 33 57.5, 26 50 Z'
+        }
+        fill="#e7c99d"
+        opacity="0.55"
+      />
+
+      <path
+        d={
+          variant === 'head'
+            ? 'M23.5 44 Q49 33.5 74.5 44 L73.2 33.5 Q49 22.5 24.8 33.5 Z'
+            : 'M23.5 36 Q49 25.5 74.5 36 L73.2 25.5 Q49 14.5 24.8 25.5 Z'
+        }
+        fill={`url(#${prefix}-cloth)`}
+        stroke="#0a0d13"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d={variant === 'head' ? 'M30 34.5 Q49 27.5 67 34' : 'M30 26.5 Q49 19.5 67 26'}
+        fill="none"
+        stroke="#64748b"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        opacity="0.72"
+      />
+
+      <g transform={variant === 'head' ? 'translate(0, 8)' : undefined}>
+        <ellipse cx="33.5" cy="48" rx="5.5" ry="3.4" fill={`url(#${prefix}-cheek)`} />
+        <ellipse cx="64.5" cy="48" rx="5.5" ry="3.4" fill={`url(#${prefix}-cheek)`} />
+
+        <circle cx="38" cy="42" r="3.7" fill="#1a1008" />
+        <circle cx="39.2" cy="40.6" r="1.4" fill="#ffffff" />
+        <circle cx="37.2" cy="43.3" r="0.6" fill="#ffffff" opacity="0.65" />
+
+        <circle cx="60" cy="42" r="3.7" fill="#1a1008" />
+        <circle cx="61.2" cy="40.6" r="1.4" fill="#ffffff" />
+        <circle cx="59.2" cy="43.3" r="0.6" fill="#ffffff" opacity="0.65" />
+
+        <path
+          d="M44 45.2 Q49 43.8 54 45.2 L49 53.2 Z"
+          fill={`url(#${prefix}-beak)`}
+          stroke="#3b2010"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M46 46 L52 46"
+          stroke="#fef08a"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+      </g>
+    </>
+  );
+}
 
 /**
  * Rich semi-3D round ninja chicken sprite used in CoopStage baskets/haystack and Crest medallion.
@@ -267,7 +519,28 @@ export const NinjaChickSvg = memo(function NinjaChickSvg({
   className,
   size = 100,
 }: NinjaChickSvgProps) {
+  const shared = useSharedSpriteDefs();
   const uid = useSpriteUid('chick');
+
+  if (shared) {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        width={size}
+        height={size}
+        className={className}
+        aria-hidden="true"
+      >
+        <use
+          href={`#cs-chick-${variant}`}
+          width="100"
+          height="100"
+          transform={flip ? 'translate(100 0) scale(-1 1)' : undefined}
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 100 100"
@@ -277,177 +550,10 @@ export const NinjaChickSvg = memo(function NinjaChickSvg({
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id={`${uid}-comb`} cx="40%" cy="32%" r="65%">
-          <stop offset="0%" stopColor="#fda4af" />
-          <stop offset="35%" stopColor="#f43f5e" />
-          <stop offset="72%" stopColor="#e11d48" />
-          <stop offset="100%" stopColor="#881337" />
-        </radialGradient>
-        <radialGradient id={`${uid}-face`} cx="44%" cy="34%" r="66%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="60%" stopColor="#fff7ea" />
-          <stop offset="100%" stopColor="#e8cda6" />
-        </radialGradient>
-        <linearGradient id={`${uid}-cloth`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#475569" />
-          <stop offset="38%" stopColor="#1e2430" />
-          <stop offset="100%" stopColor="#0b0e14" />
-        </linearGradient>
-        <radialGradient id={`${uid}-body`} cx="42%" cy="28%" r="68%">
-          <stop offset="0%" stopColor="#3b4254" />
-          <stop offset="55%" stopColor="#1f2430" />
-          <stop offset="100%" stopColor="#0d1017" />
-        </radialGradient>
-        <linearGradient id={`${uid}-beak`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fde047" />
-          <stop offset="45%" stopColor="#fb923c" />
-          <stop offset="100%" stopColor="#c2410c" />
-        </linearGradient>
-        <radialGradient id={`${uid}-cheek`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fb7185" stopOpacity="0.72" />
-          <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${uid}-clasp`} cx="35%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#fef9c3" />
-          <stop offset="55%" stopColor="#f4c553" />
-          <stop offset="100%" stopColor="#b45309" />
-        </radialGradient>
+        <NinjaChickDefs prefix={uid} />
       </defs>
-
       <g transform={flip ? 'translate(100 0) scale(-1 1)' : undefined}>
-        <path
-          d="M41 24 C39 12, 48 9.5, 50.5 18 C52.5 8.5, 62 11, 59.5 20.5 C66 15.5, 71 21, 63.5 27 Z"
-          fill={`url(#${uid}-comb)`}
-          stroke="#3b160d"
-          strokeWidth="2.3"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M45 18.5 C47.5 14, 52.5 14, 55.5 17.5"
-          fill="none"
-          stroke="#ffe4e6"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          opacity="0.85"
-        />
-
-        <path
-          d="M71 34 C83 29.5, 91.5 32.5, 95.5 39 C88 41.2, 81 40.2, 72.5 41.2 Z"
-          fill={`url(#${uid}-cloth)`}
-          stroke="#090c12"
-          strokeWidth="1.9"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M71 39.5 C81 42.2, 88 46.5, 91.5 52.5 C83 51.5, 77 48.5, 69.5 44.5 Z"
-          fill={`url(#${uid}-cloth)`}
-          stroke="#090c12"
-          strokeWidth="1.9"
-          strokeLinejoin="round"
-        />
-
-        {variant === 'peeking' && (
-          <g>
-            <path
-              d="M20 89 C20 65.5, 32.5 57, 50 57 C67.5 57, 80 65.5, 80 89 Z"
-              fill={`url(#${uid}-body)`}
-              stroke="#0c0f15"
-              strokeWidth="2.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M24 76 C26 65, 34 61, 41 60"
-              fill="none"
-              stroke="#64748b"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              opacity="0.55"
-            />
-            <path
-              d="M32 64 Q50 75 68 64"
-              fill="none"
-              stroke="#475569"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
-            <circle
-              cx="50"
-              cy="75.5"
-              r="3.8"
-              fill={`url(#${uid}-clasp)`}
-              stroke="#3b2010"
-              strokeWidth="1.3"
-            />
-            <circle cx="49" cy="74.4" r="1.1" fill="#ffffff" opacity="0.85" />
-          </g>
-        )}
-
-        <ellipse
-          cx="49"
-          cy={variant === 'head' ? 54 : 46}
-          rx="26"
-          ry="24"
-          fill={`url(#${uid}-face)`}
-          stroke="#3b2010"
-          strokeWidth="2.5"
-        />
-        <path
-          d={
-            variant === 'head'
-              ? 'M26 58 C30 71, 68 71, 72 58 C65 65.5, 33 65.5, 26 58 Z'
-              : 'M26 50 C30 63, 68 63, 72 50 C65 57.5, 33 57.5, 26 50 Z'
-          }
-          fill="#e7c99d"
-          opacity="0.55"
-        />
-
-        <path
-          d={
-            variant === 'head'
-              ? 'M23.5 44 Q49 33.5 74.5 44 L73.2 33.5 Q49 22.5 24.8 33.5 Z'
-              : 'M23.5 36 Q49 25.5 74.5 36 L73.2 25.5 Q49 14.5 24.8 25.5 Z'
-          }
-          fill={`url(#${uid}-cloth)`}
-          stroke="#0a0d13"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d={variant === 'head' ? 'M30 34.5 Q49 27.5 67 34' : 'M30 26.5 Q49 19.5 67 26'}
-          fill="none"
-          stroke="#64748b"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          opacity="0.72"
-        />
-
-        <g transform={variant === 'head' ? 'translate(0, 8)' : undefined}>
-          <ellipse cx="33.5" cy="48" rx="5.5" ry="3.4" fill={`url(#${uid}-cheek)`} />
-          <ellipse cx="64.5" cy="48" rx="5.5" ry="3.4" fill={`url(#${uid}-cheek)`} />
-
-          <circle cx="38" cy="42" r="3.7" fill="#1a1008" />
-          <circle cx="39.2" cy="40.6" r="1.4" fill="#ffffff" />
-          <circle cx="37.2" cy="43.3" r="0.6" fill="#ffffff" opacity="0.65" />
-
-          <circle cx="60" cy="42" r="3.7" fill="#1a1008" />
-          <circle cx="61.2" cy="40.6" r="1.4" fill="#ffffff" />
-          <circle cx="59.2" cy="43.3" r="0.6" fill="#ffffff" opacity="0.65" />
-
-          <path
-            d="M44 45.2 Q49 43.8 54 45.2 L49 53.2 Z"
-            fill={`url(#${uid}-beak)`}
-            stroke="#3b2010"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M46 46 L52 46"
-            stroke="#fef08a"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-        </g>
+        <NinjaChickShapes variant={variant} prefix={uid} />
       </g>
     </svg>
   );

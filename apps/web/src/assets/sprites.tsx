@@ -4,3 +4,4 @@ export * from './sprites/types.js';
 export * from './sprites/tokens.js';
 export * from './sprites/coop.js';
 export * from './sprites/icons.js';
+export * from './sprites/defs.js';

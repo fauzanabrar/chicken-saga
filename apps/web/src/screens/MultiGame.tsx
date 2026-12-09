@@ -13,7 +13,6 @@ import {
   ResultBanner,
   ResultOverlay,
   SealPalette,
-  TriesCounter,
   resolveToken,
   type GuessHistoryItem,
 } from '../components/board.js';
@@ -329,13 +328,9 @@ export function MultiGame({ session, onExit }: Props) {
         mode={activeMode}
         difficulty={activeDiff}
         rule={cfg.allowDuplicates ? 'boleh kembar' : 'tanpa kembar'}
-        rightExtra={
-          <TriesCounter
-            attemptsLeft={attemptsLeft}
-            maxAttempts={s.maxAttempts}
-            isLow={attemptsLeft <= 2 && !me?.solved}
-          />
-        }
+        triesLeft={attemptsLeft}
+        maxAttempts={s.maxAttempts}
+        triesLow={attemptsLeft <= 2 && !me?.solved}
         onExit={leaveAndExit}
       />
 

@@ -222,10 +222,6 @@ export const ChickenMascot = memo(function ChickenMascot({
             <stop offset="48%" stopColor="#fde047" />
             <stop offset="100%" stopColor="#d97706" />
           </linearGradient>
-
-          <filter id={`${uid}-shadow`} x="-15%" y="-15%" width="130%" height="135%">
-            <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" floodColor="#1c0d04" floodOpacity="0.42" />
-          </filter>
         </defs>
 
         {/* Ground shadow beneath nest */}
@@ -241,7 +237,7 @@ export const ChickenMascot = memo(function ChickenMascot({
         />
 
         {/* Back straw nest rim */}
-        <g filter={`url(#${uid}-shadow)`}>
+        <g>
           <path
             d="M27 104 L18 96 L29 94 L23 86 L36 90 L42 82 L54 88 L70 84 L86 88 L98 82 L104 90 L117 86 L111 94 L122 96 L113 104 Z"
             fill={`url(#${uid}-straw)`}
@@ -261,7 +257,7 @@ export const ChickenMascot = memo(function ChickenMascot({
         </g>
 
         {/* Main animated ninja chick + held glowing egg */}
-        <g className="mascot__chick" filter={`url(#${uid}-shadow)`}>
+        <g className="mascot__chick">
           {/* Headband ribbon tails fluttering left */}
           <g className="mascot__tails">
             <path
@@ -606,7 +602,7 @@ export const ChickenMascot = memo(function ChickenMascot({
         </g>
 
         {/* Front woven straw nest cushion wrapping the lower egg & body */}
-        <g filter={`url(#${uid}-shadow)`}>
+        <g>
           <path
             d="M25 100 L17 107 L30 108 L26 116 L41 112 L46 121 L59 115 L70 122 L81 115 L94 121 L99 112 L114 116 L110 108 L123 107 L115 100 Q96 113 70 114 Q44 113 25 100 Z"
             fill={`url(#${uid}-straw)`}
